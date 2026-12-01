@@ -71,7 +71,10 @@
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const formatNumber=(value,digits=1)=>Number(value).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:digits});
   const SELF_CONSUMPTION_DIRECT_2050_GWH=1427.4813601453334;
+  const SELF_CONSUMPTION_REFERENCE_MW=1080;
+  const SELF_CONSUMPTION_EQUIVALENT_AREA_HA=SELF_CONSUMPTION_REFERENCE_MW*SOLAR_EQUIVALENT_HA_PER_MW;
   const ELECTRICITY_SERVICE_2050_GWH=18745.5996;
+  const FINAL_ENERGY_2021_GWH=57221;
   const FINAL_ENERGY_2050_GWH=ELECTRICITY_SERVICE_2050_GWH/.52;
   const REGISTERED_FINAL_ENERGY_2050_GWH=FINAL_ENERGY_2050_GWH-SELF_CONSUMPTION_DIRECT_2050_GWH;
   const CURRENT_ELECTRICITY_2024_GWH=13210.096;
@@ -234,9 +237,12 @@
   window.bindPtsOverlapMap=story=>{
     let rendered=false;
     const impactMode=story.hasAttribute('data-pts-impact-model');
+    const extendedImpactMode=impactMode&&story.hasAttribute('data-pts-impact-extended');
     const impactWindSlider=story.querySelector('[data-pts-impact-wind-slider]');
     const impactSolarSlider=story.querySelector('[data-pts-impact-solar-slider]');
     const impactSelfConsumptionSlider=story.querySelector('[data-pts-impact-self-consumption-slider]');
+    const impactElectrificationSlider=story.querySelector('[data-pts-impact-electrification-slider]');
+    const impactFinalConsumptionSlider=story.querySelector('[data-pts-impact-final-consumption-slider]');
     const territorialConstraintControl=story.querySelector('[data-pts-territorial-constraint]');
     let activeTerritorialConstraint='maximum';
     const instancePrefix=`pts-map-${++mapInstanceSequence}`;
@@ -268,7 +274,7 @@
     let impactSideMetrics=null;
     if(impactMode){
       const impactHelp=detailPanel?.querySelector('p');
-      if(impactHelp)impactHelp.textContent='La base muestra las instalaciones conocidas. Cada control añade de manera independiente una fracción del potencial de las ZLS de su tecnología.';
+      if(impactHelp)impactHelp.textContent=extendedImpactMode?'La base muestra las instalaciones conocidas. Después se incorporan, en orden, las ZLS y las aptitudes alta, media y baja exteriores a ellas. La aptitud baja es un tramo exploratorio de incertidumbre muy alta.':'La base muestra las instalaciones conocidas. Cada control añade de manera independiente una fracción del potencial de las ZLS de su tecnología.';
       const contextRow=story.querySelector('.pts-map-control-context');
       const legendDetails=document.createElement('details');
       legendDetails.className='pts-impact-legend-details';
@@ -276,6 +282,9 @@
       const legendBody=legendDetails.querySelector('.pts-impact-legend-popover');
       if(impactHelp)legendBody.append(impactHelp.cloneNode(true));
       const legend=detailPanel?.querySelector('.pts-map-legend');
+      if(extendedImpactMode&&legend){
+        legend.insertAdjacentHTML('beforeend',`<span><i style="background:${windAptitudeColors.ALTA}"></i>Aptitud eólica alta</span><span><i style="background:${windAptitudeColors.MEDIA}"></i>Aptitud eólica media</span><span><i style="background:${solarAptitudeColors.ALTA}"></i>Aptitud solar alta</span><span><i style="background:${solarAptitudeColors.MEDIA}"></i>Aptitud solar media</span>`);
+      }
       if(legend)legendBody.append(legend.cloneNode(true));
       contextRow?.append(legendDetails);
       if(detailPanel)detailPanel.hidden=true;
@@ -292,7 +301,19 @@
     energyShare.className='pts-energy-share';
     energyShare.dataset.ptsEnergyShare='';
     energyShare.setAttribute('aria-live','polite');
-    energyShare.innerHTML=`<h5>${impactMode?'Porcentaje de la demanda restante de red en 2050 cubierto':'Potencial físico-técnico de las capas activadas'}</h5>${impactMode?'<div class="pts-electrification-fixed"><span>Nivel de electrificación fijo</span><strong>52 % · 2050</strong></div>':'<div class="pts-electrification-switch"><span>Nivel de electrificación del consumo final</span><div role="group" aria-label="Nivel de electrificación"><button type="button" data-pts-electrification="current" aria-pressed="false">Actual · 24,8 %</button><button type="button" data-pts-electrification="reference" aria-pressed="true">52 %</button><button type="button" data-pts-electrification="high" aria-pressed="false">66,7 %</button><button type="button" data-pts-electrification="full" aria-pressed="false">100 %</button></div></div>'}<p class="pts-energy-share-intro" data-pts-energy-intro></p><div class="pts-energy-track" data-pts-energy-track><div class="pts-energy-potential-fill" data-pts-potential-fill hidden></div></div><div class="pts-energy-scale"><span>0 %</span><span>100 %</span></div><p class="pts-energy-total" data-pts-energy-total><strong>0 GWh/año · 0 %</strong>Activa capas para calcular su generación.</p><div class="pts-energy-legend" data-pts-energy-legend></div><p class="pts-energy-caveat" data-pts-energy-caveat>Las ZLS y las aptitudes representan potencial territorial, no proyectos autorizados.</p>`;
+    energyShare.innerHTML=`<h5>${impactMode?'Cobertura del consumo eléctrico y energético final en 2050':'Potencial físico-técnico de las capas activadas'}</h5>${impactMode?'<div class="pts-electrification-fixed"><span>Nivel de electrificación elegido</span><strong data-pts-chosen-electrification>52 % · 18.746 GWh/año</strong></div>':'<div class="pts-electrification-switch"><span>Nivel de electrificación del consumo final</span><div role="group" aria-label="Nivel de electrificación"><button type="button" data-pts-electrification="current" aria-pressed="false">Actual · 24,8 %</button><button type="button" data-pts-electrification="reference" aria-pressed="true">52 %</button><button type="button" data-pts-electrification="high" aria-pressed="false">66,7 %</button><button type="button" data-pts-electrification="full" aria-pressed="false">100 %</button></div></div>'}<p class="pts-energy-share-intro" data-pts-energy-intro></p><div class="pts-energy-track" data-pts-energy-track><div class="pts-energy-potential-fill" data-pts-potential-fill hidden></div>${impactMode?'<div class="pts-energy-non-electric" data-pts-non-electric aria-label="Consumo final no electrificado"></div>':''}</div><div class="pts-energy-scale"><span>0 %</span><span>100 % de la demanda restante</span></div><p class="pts-energy-total" data-pts-energy-total><strong>0 GWh/año · 0 %</strong>Activa capas para calcular su generación.</p><div class="pts-energy-legend" data-pts-energy-legend></div><p class="pts-energy-caveat" data-pts-energy-caveat>Las ZLS y las aptitudes representan potencial territorial, no proyectos autorizados.</p>`;
+    if(impactMode){
+      const importedRenewableElectricityFill=document.createElement('div');
+      importedRenewableElectricityFill.className='pts-energy-imported';
+      importedRenewableElectricityFill.dataset.ptsImportedElectricity='';
+      importedRenewableElectricityFill.setAttribute('aria-label','Electricidad renovable importada');
+      energyShare.querySelector('[data-pts-non-electric]')?.insertAdjacentElement('beforebegin',importedRenewableElectricityFill);
+      const syntheticFuelFill=document.createElement('div');
+      syntheticFuelFill.className='pts-energy-synthetic-fuel';
+      syntheticFuelFill.dataset.ptsSyntheticFuel='';
+      syntheticFuelFill.setAttribute('aria-label','Combustibles renovables sintéticos producidos con electricidad excedentaria');
+      energyShare.querySelector('[data-pts-non-electric]')?.insertAdjacentElement('beforebegin',syntheticFuelFill);
+    }
     let birdImpactCard=null;
     let landImpactCard=null;
     let employmentImpactCard=null;
@@ -352,15 +373,34 @@
       collapseMethodText(employmentImpactCard,[...employmentImpactCard.querySelectorAll('.pts-impact-metric-intro,.pts-impact-metric-caveat')]);
       collapseMethodText(canonImpactCard,[...canonImpactCard.querySelectorAll('.pts-impact-metric-intro,.pts-impact-metric-caveat')]);
       collapseMethodText(localPublicIncomeCard,[...localPublicIncomeCard.querySelectorAll('.pts-impact-metric-intro,.pts-impact-metric-caveat')]);
+      collapseMethodText(territoryImpactCard,[...territoryImpactCard.querySelectorAll('.pts-impact-metric-caveat')]);
       territoryImpactCard.querySelectorAll('[data-pts-territory-metric]').forEach(button=>button.addEventListener('click',()=>{
         activeTerritoryMetric=button.dataset.ptsTerritoryMetric||'total';
         territoryImpactCard.querySelectorAll('[data-pts-territory-metric]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
         updateEnergyShare();
       }));
-      (impactSideMetrics||impactDashboard).append(birdImpactCard,landImpactCard,employmentImpactCard,canonImpactCard,localPublicIncomeCard,territoryImpactCard);
+      (impactSideMetrics||impactDashboard).append(birdImpactCard,landImpactCard,employmentImpactCard,canonImpactCard,localPublicIncomeCard);
       if(impactSideMetrics)impactDashboard.closest('.pts-impact-dashboard-section')?.setAttribute('hidden','');
     }else mapLayout?.prepend(energyShare);
     let activeElectrificationScenario=ELECTRIFICATION_SCENARIOS.reference;
+    const updateImpactElectrificationScenario=()=>{
+      if(!impactMode||!impactElectrificationSlider)return;
+      const share=Math.max(24,Math.min(100,Number(impactElectrificationSlider.value)||52));
+      const finalConsumptionReduction=Math.max(23,Math.min(59,Number(impactFinalConsumptionSlider?.value)||37));
+      const finalEnergy=FINAL_ENERGY_2021_GWH*(1-finalConsumptionReduction/100);
+      const service=finalEnergy*share/100;
+      activeElectrificationScenario={
+        ...ELECTRIFICATION_SCENARIOS.reference,
+        id:`impact-${share}-${finalConsumptionReduction}`,
+        label:`${formatNumber(share,1)} %`,
+        share,
+        service,
+        grid:Math.max(0,service-SELF_CONSUMPTION_DIRECT_2050_GWH),
+        registeredFinal:finalEnergy,
+        finalConsumptionReduction,
+      };
+    };
+    updateImpactElectrificationScenario();
     const approvedProjects=window.energyMapGenerationProjects?.projects||[];
     const pipelineProjects=window.energyMapGenerationPipeline?.projects||[];
     const ptsTotals=window.energyMapPtsPotentialSites?.totals||{};
@@ -375,6 +415,59 @@
       'pipeline-solar':{label:'Solar en tramitación',gwh:sumAnnual(pipelineProjects,'solar'),technology:'solar'},
     };
     const zlsGeneration={wind:Number(ptsTotals.wind?.annualGWhEstimate)||2915,solar:Number(ptsTotals.solar?.annualGWhEstimate)||3285};
+    const baseGeneration={
+      wind:Object.values(energyLayers).filter(layer=>layer.technology==='wind').reduce((sum,layer)=>sum+layer.gwh,0),
+      solar:Object.values(energyLayers).filter(layer=>layer.technology==='solar').reduce((sum,layer)=>sum+layer.gwh,0),
+    };
+    const aptitudeGeneration=(technology,aptitude)=>Math.max(0,Number(aptitudePotential[`aptitude-${technology}-${aptitude}`]?.annualGWhEstimate)||0);
+    const deploymentScale=technology=>{
+      const base=Math.max(0,baseGeneration[technology]||0);
+      const zls=Math.max(0,zlsGeneration[technology]||0);
+      const high=extendedImpactMode?aptitudeGeneration(technology,'high'):0;
+      const medium=extendedImpactMode?aptitudeGeneration(technology,'medium'):0;
+      const low=extendedImpactMode?aptitudeGeneration(technology,'low'):0;
+      const total=Math.max(1,base+zls+high+medium+low);
+      return {
+        base,zls,high,medium,low,total,
+        currentPct:100*base/total,
+        zlsPct:100*(base+zls)/total,
+        highPct:100*(base+zls+high)/total,
+        mediumPct:100*(base+zls+high+medium)/total,
+      };
+    };
+    const deploymentBreakpoint=technology=>deploymentScale(technology).currentPct;
+    const deploymentState=technology=>{
+      const slider=technology==='wind'?impactWindSlider:impactSolarSlider;
+      const position=Math.max(0,Math.min(100,Number(slider?.value||0)));
+      const scale=deploymentScale(technology);
+      const selected=scale.total*position/100;
+      const share=(offset,amount)=>amount>0?Math.max(0,Math.min(1,(selected-offset)/amount)):0;
+      return {
+        ...scale,position,selected,
+        baseShare:share(0,scale.base),
+        zlsShare:share(scale.base,scale.zls),
+        highShare:share(scale.base+scale.zls,scale.high),
+        mediumShare:share(scale.base+scale.zls+scale.high,scale.medium),
+        lowShare:share(scale.base+scale.zls+scale.high+scale.medium,scale.low),
+      };
+    };
+    if(extendedImpactMode){
+      [['wind',impactWindSlider],['solar',impactSolarSlider]].forEach(([technology,slider])=>{
+        if(!slider)return;
+        const breakpoint=deploymentBreakpoint(technology);
+        slider.min='0';
+        slider.max='100';
+        slider.step='0.001';
+        slider.value=breakpoint.toFixed(3);
+        slider.setAttribute('value',breakpoint.toFixed(3));
+        const sliderLabel=slider.closest('.pts-impact-slider');
+        const scale=deploymentScale(technology);
+        sliderLabel?.style.setProperty('--pts-current-position',`${breakpoint}%`);
+        sliderLabel?.style.setProperty('--pts-zls-position',`${scale.zlsPct}%`);
+        sliderLabel?.style.setProperty('--pts-medium-position',`${scale.highPct}%`);
+        sliderLabel?.style.setProperty('--pts-low-position',`${scale.mediumPct}%`);
+      });
+    }
     const MONITORED_WIND_AREA_HA=2077.4;
     const CURRENT_WIND_AREA_HA=2102.38;
     const APPROVED_WIND_AREA_HA=602.73;
@@ -385,6 +478,9 @@
     const ENDANGERED_BIRD_PER_HA=DOCUMENTED_ENDANGERED_BIRD_ANNUAL/MONITORED_WIND_AREA_HA;
     const BASE_WIND_AREA_HA=CURRENT_WIND_AREA_HA+APPROVED_WIND_AREA_HA+PIPELINE_WIND_AREA_HA;
     const ZLS_WIND_AREA_HA=Number(ptsTotals.wind?.areaHa)||6258.635;
+    const APTITUDE_WIND_HIGH_AREA_HA=Number(aptitudePotential['aptitude-wind-high']?.additionalAreaHa)||0;
+    const APTITUDE_WIND_MEDIUM_AREA_HA=Number(aptitudePotential['aptitude-wind-medium']?.additionalAreaHa)||0;
+    const APTITUDE_WIND_LOW_AREA_HA=Number(aptitudePotential['aptitude-wind-low']?.additionalAreaHa)||0;
     const CURRENT_SOLAR_TOTAL_HA=116.9;
     const APPROVED_SOLAR_TOTAL_HA=452.68;
     const PIPELINE_SOLAR_TOTAL_HA=45.209;
@@ -392,6 +488,10 @@
     const DOCUMENTED_PASTURE_SHARE=.013;
     const BASE_SOLAR_TOTAL_HA=APPROVED_SOLAR_TOTAL_HA+PIPELINE_SOLAR_TOTAL_HA;
     const MAX_SOLAR_TOTAL_HA=2930.9;
+    const APTITUDE_SOLAR_OCCUPIED_SHARE=Number(window.energyMapPtsAptitudePotential?.reference?.solar?.maximumOccupiedShare)||.10;
+    const APTITUDE_SOLAR_HIGH_AREA_HA=(Number(aptitudePotential['aptitude-solar-high']?.additionalAreaHa)||0)*APTITUDE_SOLAR_OCCUPIED_SHARE;
+    const APTITUDE_SOLAR_MEDIUM_AREA_HA=(Number(aptitudePotential['aptitude-solar-medium']?.additionalAreaHa)||0)*APTITUDE_SOLAR_OCCUPIED_SHARE;
+    const APTITUDE_SOLAR_LOW_AREA_HA=(Number(aptitudePotential['aptitude-solar-low']?.additionalAreaHa)||0)*APTITUDE_SOLAR_OCCUPIED_SHARE;
     const EUSKADI_CROPLAND_AREA_HA=84805;
     const EUSKADI_PERMANENT_PASTURE_AREA_HA=92206;
     const RENEWABLE_OM_JOBS_PER_100_HA=16;
@@ -439,6 +539,65 @@
       })).sort((a,b)=>a.distance-b.distance)[0]?.feature;
       return territoryIdFromName(nearest?.properties?.TERRITORIO);
     };
+    const polygonParts=feature=>{
+      const geometry=feature?.geometry;
+      if(!geometry)return [];
+      if(geometry.type==='Polygon')return [feature];
+      if(geometry.type==='MultiPolygon')return geometry.coordinates.map(coordinates=>({
+        type:'Feature',
+        properties:feature.properties||{},
+        geometry:{type:'Polygon',coordinates},
+      }));
+      return [feature];
+    };
+    const stableSpatialHash=value=>{
+      let hash=2166136261;
+      for(const character of String(value||''))hash=Math.imul(hash^character.charCodeAt(0),16777619)>>>0;
+      return hash;
+    };
+    const groupAptitudeFeaturesByTerritory=(features,layerId)=>{
+      const grouped=new Map(territoryMeta.map(territory=>[territory.id,{territoryId:territory.id,parts:[],properties:null}]));
+      features.forEach(feature=>polygonParts(feature).forEach(part=>{
+        const centroid=d3.geoCentroid(part);
+        const territoryId=territoryIdFromCoordinate(centroid);
+        const bucket=grouped.get(territoryId);
+        if(!bucket||part.geometry?.type!=='Polygon')return;
+        bucket.parts.push({
+          coordinates:part.geometry.coordinates,
+          area:Math.max(.000000001,d3.geoArea(part)||0),
+          order:stableSpatialHash(`${layerId}|${territoryId}|${centroid[0].toFixed(6)}|${centroid[1].toFixed(6)}`),
+        });
+        bucket.properties||=part.properties||{};
+      }));
+      const territorialBatches=new Map();
+      grouped.forEach(bucket=>{
+        const batchCount=Math.min(16,bucket.parts.length);
+        if(!batchCount)return;
+        const batches=Array.from({length:batchCount},()=>({coordinates:[],area:0,partCount:0}));
+        [...bucket.parts].sort((a,b)=>a.order-b.order).forEach(part=>{
+          const target=batches.reduce((smallest,candidate)=>candidate.area<smallest.area?candidate:smallest,batches[0]);
+          target.coordinates.push(part.coordinates);
+          target.area+=part.area;
+          target.partCount+=1;
+        });
+        territorialBatches.set(bucket.territoryId,batches.map((batch,batchIndex)=>({
+          type:'Feature',
+          properties:{...(bucket.properties||{}),__ptsTerritoryId:bucket.territoryId,__ptsPartCount:batch.partCount,__ptsBatchIndex:batchIndex},
+          geometry:{type:'MultiPolygon',coordinates:batch.coordinates},
+        })));
+      });
+      const maximumBatches=Math.max(0,...[...territorialBatches.values()].map(batches=>batches.length));
+      const result=[];
+      for(let batchIndex=0;batchIndex<maximumBatches;batchIndex+=1){
+        const offset=stableSpatialHash(`${layerId}|${batchIndex}`)%territoryMeta.length;
+        for(let step=0;step<territoryMeta.length;step+=1){
+          const territory=territoryMeta[(offset+step)%territoryMeta.length];
+          const feature=territorialBatches.get(territory.id)?.[batchIndex];
+          if(feature)result.push(feature);
+        }
+      }
+      return result;
+    };
     const blankTerritoryGeneration=()=>Object.fromEntries(territoryMeta.map(territory=>[territory.id,{wind:0,solar:0}]));
     const addTerritoryGeneration=(target,territoryId,technology,gwh)=>{
       if(target[territoryId]&&(technology==='wind'||technology==='solar'))target[territoryId][technology]+=Number(gwh)||0;
@@ -473,6 +632,8 @@
       const factor=assigned>0?zlsGeneration[technology]/assigned:0;
       territoryMeta.forEach(territory=>{zlsTerritoryGeneration[territory.id][technology]*=factor;});
     });
+    const aptitudeTerritoryGeneration=Object.fromEntries(['aptitude-wind-high','aptitude-wind-medium','aptitude-wind-low','aptitude-solar-high','aptitude-solar-medium','aptitude-solar-low'].map(layerId=>[layerId,Object.fromEntries(territoryMeta.map(territory=>[territory.id,0]))]));
+    const aptitudeTerritorySelectedGeneration=Object.fromEntries(Object.keys(aptitudeTerritoryGeneration).map(layerId=>[layerId,Object.fromEntries(territoryMeta.map(territory=>[territory.id,0]))]));
     const territorialConstraintLabels={
       maximum:'toda la energía posible',
       'equal-total':'misma energía total',
@@ -500,8 +661,15 @@
       if(!impactMode)return 1;
       if(activeTerritorialConstraint!=='maximum')return territorialConstraintProfile(technology).maxShare;
       const slider=technology==='wind'?impactWindSlider:impactSolarSlider;
-      return Math.max(0,Math.min(1,Number(slider?.value||0)/100));
+      const position=Math.max(0,Math.min(100,Number(slider?.value||0)));
+      if(!extendedImpactMode)return position/100;
+      return deploymentState(technology).zlsShare;
     };
+    const baseDeploymentShare=technology=>{
+      if(!extendedImpactMode)return 1;
+      return deploymentState(technology).baseShare;
+    };
+    const aptitudeDeploymentShare=(technology,aptitude)=>extendedImpactMode?(deploymentState(technology)[`${aptitude}Share`]||0):0;
     const currentZlsAllocations=()=>({
       wind:zlsAllocation('wind',selectedDeploymentShare('wind')),
       solar:zlsAllocation('solar',selectedDeploymentShare('solar')),
@@ -526,12 +694,16 @@
         slider.max='100';
         if(activeTerritorialConstraint==='maximum'){
           slider.disabled=false;
+          slider.min='0';
           const current=Math.max(0,Math.min(100,Number(slider.value||0)));
-          slider.value=current.toFixed(1);
-          slider.setAttribute('value',current.toFixed(1));
+          slider.value=current.toFixed(4);
+          slider.setAttribute('value',current.toFixed(4));
         }else{
-          slider.value=maximum.toFixed(1);
-          slider.setAttribute('value',maximum.toFixed(1));
+          const technology=slider===impactWindSlider?'wind':'solar';
+          const scale=deploymentScale(technology);
+          const scaledMaximum=extendedImpactMode?100*(scale.base+scale.zls*maximum/100)/scale.total:maximum;
+          slider.value=scaledMaximum.toFixed(4);
+          slider.setAttribute('value',scaledMaximum.toFixed(4));
           slider.disabled=true;
         }
       });
@@ -539,7 +711,7 @@
       if(!status)return;
       const combinedShare=100*(profiles.wind.maxTotal+profiles.solar.maxTotal)/(zlsGeneration.wind+zlsGeneration.solar);
       status.innerHTML=activeTerritorialConstraint==='maximum'
-        ?'Sin límite adicional: ambos controles parten del <strong>0 %</strong> y pueden aumentarse manualmente hasta el 100 % de sus ZLS.'
+        ?extendedImpactMode?'Sin límite adicional: las marcas señalan la <strong>situación de partida</strong>, el <strong>fin de las ZLS</strong>, el inicio de la aptitud media y el inicio de la aptitud baja exploratoria.':'Sin límite adicional: ambos controles parten del <strong>0 %</strong> y pueden aumentarse manualmente hasta el 100 % de sus ZLS.'
         :`Diales fijados automáticamente en el máximo compatible: <strong>eólica ${formatNumber(profiles.wind.maxShare*100,1)} %</strong>, <strong>solar ${formatNumber(profiles.solar.maxShare*100,1)} %</strong> y <strong>despliegue conjunto ${formatNumber(combinedShare,1)} %</strong> del potencial ZLS sin restricciones.`;
     };
     const updateTerritoryChart=(active,zlsAllocations)=>{
@@ -554,8 +726,15 @@
           if(active.has(existingLayer))base[territory.id][technology]+=existingTerritoryGeneration[territory.id][technology];
           if(active.has(approvedLayer))base[territory.id][technology]+=approvedTerritoryGeneration[territory.id][technology];
           if(active.has(pipelineLayer))base[territory.id][technology]+=pipelineTerritoryGeneration[territory.id][technology];
+          base[territory.id][technology]*=baseDeploymentShare(technology);
           const zlsLayer=`zls-${technology}`;
           if(active.has(zlsLayer))additions[territory.id][technology]+=zlsAllocations[technology].byTerritory[territory.id];
+          if(extendedImpactMode){
+            ['high','medium','low'].forEach(aptitude=>{
+              const layerId=`aptitude-${technology}-${aptitude}`;
+              if(active.has(layerId))additions[territory.id][technology]+=aptitudeTerritorySelectedGeneration[layerId]?.[territory.id]||0;
+            });
+          }
         });
       });
       const constrainedView=impactMode&&activeTerritorialConstraint!=='maximum';
@@ -567,10 +746,10 @@
       const caveat=territoryImpactCard.querySelector('[data-pts-territory-caveat]');
       if(subtitle)subtitle.textContent=constrainedView
         ?`Nueva generación ZLS repartida con el criterio «${territorialConstraintLabels[activeTerritorialConstraint]}».`
-        :'Generación total seleccionada: instalaciones de partida más nueva generación ZLS.';
+        :extendedImpactMode?'Generación total seleccionada: instalaciones de partida, ZLS y aptitudes alta, media y baja incorporadas.':'Generación total seleccionada: instalaciones de partida más nueva generación ZLS.';
       if(caveat)caveat.textContent=constrainedView
         ?'Para que pueda verse la igualdad buscada, esta vista muestra únicamente la nueva generación ZLS que se está distribuyendo; la generación existente, aprobada y en tramitación continúa incluida en el indicador energético general. El mapa activa en cada territorio solo las ZLS necesarias, en orden de código oficial, y recorta gráficamente la última cuando la cuota no completa una zona: es una representación proporcional, no una propuesta de emplazamientos. Población: Eustat, 1 de enero de 2025; superficie: Gobierno Vasco.'
-        :'Las instalaciones existentes, aprobadas y en tramitación se asignan por dato territorial o localización. Las ZLS se atribuyen por su punto oficial de referencia: es una aproximación indicativa y no divide zonas que atraviesan límites. Población: Eustat, 1 de enero de 2025; superficie: Gobierno Vasco.';
+        :extendedImpactMode?'Las instalaciones de partida se asignan por dato territorial o localización. Las ZLS se atribuyen por su punto oficial. Las aptitudes se descomponen en componentes cartográficos individuales, cada componente se asigna a una diputación por su centroide y después se agrupa en lotes espaciales mezclados. El dial incorpora esos lotes en un orden pseudoaleatorio reproducible e intercalado entre territorios, sincronizando las áreas visibles con las barras sin implicar una prioridad real de emplazamientos. Los componentes que atraviesan exactamente un límite se asignan por su centroide, por lo que subsiste una aproximación menor en frontera. Población: Eustat, 1 de enero de 2025; superficie: Gobierno Vasco.':'Las instalaciones existentes, aprobadas y en tramitación se asignan por dato territorial o localización. Las ZLS se atribuyen por su punto oficial de referencia: es una aproximación indicativa y no divide zonas que atraviesan límites. Población: Eustat, 1 de enero de 2025; superficie: Gobierno Vasco.';
       const metricDefinition={
         total:{unit:'GWh/año',convert:(gwh)=>gwh,digits:1},
         person:{unit:'kWh/persona·año',convert:(gwh,territory)=>gwh*1e6/territory.population,digits:0},
@@ -592,14 +771,20 @@
       const selectedSelfConsumptionGWh=impactMode?SELF_CONSUMPTION_DIRECT_2050_GWH*selfConsumptionDeploymentShare:activeElectrificationScenario.selfConsumption;
       const electricityGridDemand=impactMode?activeElectrificationScenario.service-selectedSelfConsumptionGWh:activeElectrificationScenario.grid;
       const registeredElectricShare=100*electricityGridDemand/activeElectrificationScenario.registeredFinal;
+      const finalEnergyDemand=impactMode?Math.max(0,activeElectrificationScenario.registeredFinal-selectedSelfConsumptionGWh):electricityGridDemand;
+      const nonElectricGWh=impactMode?Math.max(0,activeElectrificationScenario.registeredFinal-activeElectrificationScenario.service):0;
+      const nonElectricPct=impactMode?100*nonElectricGWh/finalEnergyDemand:0;
       const sourceMarkup=activeElectrificationScenario.sourceUrl?`<a href="${activeElectrificationScenario.sourceUrl}" target="_blank" rel="noopener">${activeElectrificationScenario.sourceLabel}</a>`:activeElectrificationScenario.sourceLabel;
+      const chosenElectrification=energyShare.querySelector('[data-pts-chosen-electrification]');
+      if(chosenElectrification)chosenElectrification.textContent=`${formatNumber(activeElectrificationScenario.share,1)} % · ${formatNumber(activeElectrificationScenario.service,0)} GWh/año`;
       energyShare.querySelector('[data-pts-energy-intro]').innerHTML=impactMode
-        ?`El servicio eléctrico total se mantiene en <strong>${formatNumber(activeElectrificationScenario.service,0)} GWh/año</strong> (electrificación física del 52 %). El dial cubre directamente <strong>${formatNumber(selectedSelfConsumptionGWh,0)} GWh/año</strong> mediante autoconsumo y deja <strong>${formatNumber(electricityGridDemand,0)} GWh/año</strong> por abastecer desde la red. ${sourceMarkup}.`
+        ?`El autoconsumo se descuenta primero del consumo final: de ${formatNumber(activeElectrificationScenario.registeredFinal,0)} GWh/año quedan <strong>${formatNumber(finalEnergyDemand,0)} GWh/año</strong> por abastecer. De esa demanda restante, ${formatNumber(electricityGridDemand,0)} GWh/año son eléctricos y los usos todavía no electrificados representan inicialmente el <strong>${formatNumber(nonElectricPct,1)} %</strong>. El excedente eléctrico puede reducir después esa fracción al convertirse en combustibles renovables sintéticos. Autoconsumo descontado: ${formatNumber(selectedSelfConsumptionGWh,0)} GWh/año. ${sourceMarkup}.`
         :activeElectrificationScenario.id==='current'
         ?`<strong>100 % = ${formatNumber(electricityGridDemand,0)} GWh/año</strong> de consumo final eléctrico en 2024, equivalente al <strong>${formatNumber(activeElectrificationScenario.share,1)} %</strong> de los ${formatNumber(activeElectrificationScenario.registeredFinal,0)} GWh de consumo final. ${sourceMarkup}.`
         :`<strong>100 % = ${formatNumber(electricityGridDemand,0)} GWh/año</strong> de demanda abastecida por la red en 2050 <strong>(electrificación física del ${formatNumber(activeElectrificationScenario.share,1)} %; ${formatNumber(registeredElectricShare,1)} % en el balance registrado tras descontar el autoconsumo)</strong>. El servicio eléctrico total alcanza ${formatNumber(activeElectrificationScenario.service,0)} GWh/año al incluir ${formatNumber(activeElectrificationScenario.selfConsumption,0)} GWh de autoconsumo directo. ${sourceMarkup}.`;
+      if(impactMode)energyShare.querySelector('[data-pts-energy-intro]').insertAdjacentHTML('beforeend',' La parte de la demanda eléctrica que no cubre la generación propia seleccionada se representa como <strong>electricidad renovable importada</strong>.');
       const active=new Set([...story.querySelectorAll('[data-pts-layer][aria-pressed="true"]')].map(button=>button.dataset.ptsLayer));
-      const entries=Object.entries(energyLayers).filter(([id,item])=>active.has(id)&&item.gwh>0).map(([id,item])=>({id,...item}));
+      const entries=Object.entries(energyLayers).filter(([id,item])=>active.has(id)&&item.gwh>0).map(([id,item])=>({id,...item,gwh:item.gwh*baseDeploymentShare(item.technology)}));
       if(active.has('existing-wind')&&!impactMode)entries.push({id:'repowering-wind',label:'Repotenciación eólica potencial',gwh:REPOWERING_ADDITIONAL_GWH,technology:'wind'});
       const selectedGWh=entries.reduce((sum,item)=>sum+item.gwh,0);
       const technologyStyles={wind:{label:'Eólica',color:'#176f9f'},solar:{label:'Solar',color:'#d4a017'}};
@@ -613,7 +798,8 @@
       const zlsGWh=zlsWindGWh+zlsSolarGWh;
       const activeAptitudeEntries=Object.entries(aptitudePotential).filter(([id])=>active.has(id)).map(([id,item])=>({id,...item}));
       const aptitudeValue=(item,field='annualGWhEstimate')=>{
-        const outsideZls=Number(item[field])||Number(item.annualGWhEstimate)||0;
+        const stageShare=extendedImpactMode?aptitudeDeploymentShare(item.technology,item.aptitude):1;
+        const outsideZls=(Number(item[field])||Number(item.annualGWhEstimate)||0)*stageShare;
         const zlsActive=active.has(item.technology==='wind'?'zls-wind':'zls-solar');
         if(zlsActive)return outsideZls;
         const totalArea=Number(item.totalAreaHa)||0;
@@ -631,29 +817,77 @@
         solar:(displayEntries.find(item=>item.technology==='solar')?.gwh||0)+territorialByTechnology.solar,
       };
       const totalActiveGWh=generationByTechnology.wind+generationByTechnology.solar;
-      const totalActivePct=100*totalActiveGWh/electricityGridDemand;
+      const totalRenewableSupplyGWh=totalActiveGWh;
+      const syntheticFuelConversionEfficiency=.5;
+      const directElectricityCoveredGWh=impactMode?Math.min(electricityGridDemand,totalRenewableSupplyGWh):totalActiveGWh;
+      const surplusElectricityGWh=impactMode?Math.max(0,totalRenewableSupplyGWh-electricityGridDemand):0;
+      const syntheticFuelGWh=impactMode?Math.min(nonElectricGWh,surplusElectricityGWh*syntheticFuelConversionEfficiency):0;
+      const syntheticFuelElectricityInputGWh=syntheticFuelConversionEfficiency?syntheticFuelGWh/syntheticFuelConversionEfficiency:0;
+      const unusedSurplusElectricityGWh=impactMode?Math.max(0,surplusElectricityGWh-syntheticFuelElectricityInputGWh):0;
+      const remainingNonElectricGWh=Math.max(0,nonElectricGWh-syntheticFuelGWh);
+      const remainingNonElectricPct=finalEnergyDemand>0?100*remainingNonElectricGWh/finalEnergyDemand:0;
+      const coveredFinalEnergyGWh=directElectricityCoveredGWh+syntheticFuelGWh;
+      const directElectricityPct=100*directElectricityCoveredGWh/finalEnergyDemand;
+      const syntheticFuelPct=100*syntheticFuelGWh/finalEnergyDemand;
+      const totalActivePct=100*coveredFinalEnergyGWh/finalEnergyDemand;
+      const electricCoveragePct=impactMode&&electricityGridDemand>0?100*directElectricityCoveredGWh/electricityGridDemand:directElectricityPct;
+      const importedRenewableElectricityGWh=impactMode?Math.max(0,electricityGridDemand-directElectricityCoveredGWh):0;
+      const importedRenewableElectricityPct=impactMode&&finalEnergyDemand>0?100*importedRenewableElectricityGWh/finalEnergyDemand:0;
       const potentialFill=energyShare.querySelector('[data-pts-potential-fill]');
-      potentialFill.hidden=!totalActiveGWh;
+      potentialFill.hidden=!totalRenewableSupplyGWh;
       potentialFill.style.height=impactMode?'100%':`${Math.min(100,totalActivePct)}%`;
-      potentialFill.style.width=impactMode?`${Math.min(100,totalActivePct)}%`:'100%';
-      potentialFill.innerHTML=totalActiveGWh?['wind','solar'].filter(technology=>generationByTechnology[technology]>0).map(technology=>{const technologyShare=100*generationByTechnology[technology]/totalActiveGWh;return `<span style="--potential-color:${technologyStyles[technology].color};${impactMode?`width:${technologyShare}%;height:100%`:`height:${technologyShare}%`}" title="${technologyStyles[technology].label}: ${formatNumber(generationByTechnology[technology],1)} GWh/año · ${formatNumber(100*generationByTechnology[technology]/electricityGridDemand,2)} %"></span>`}).join(''):'';
+      potentialFill.style.width=impactMode?`${Math.min(100,directElectricityPct)}%`:'100%';
+      potentialFill.innerHTML=totalRenewableSupplyGWh?['wind','solar'].filter(technology=>generationByTechnology[technology]>0).map(technology=>{const gwh=generationByTechnology[technology];const technologyShare=100*gwh/totalRenewableSupplyGWh;return `<span style="--potential-color:${technologyStyles[technology].color};${impactMode?`width:${technologyShare}%;height:100%`:`height:${technologyShare}%`}" title="${technologyStyles[technology].label}: ${formatNumber(gwh,1)} GWh/año · ${formatNumber(100*gwh/finalEnergyDemand,2)} % de la demanda restante"></span>`}).join(''):'';
+      const importedRenewableElectricityFill=energyShare.querySelector('[data-pts-imported-electricity]');
+      if(importedRenewableElectricityFill){
+        importedRenewableElectricityFill.style.left=`${Math.min(100,directElectricityPct)}%`;
+        importedRenewableElectricityFill.style.width=`${Math.max(0,Math.min(100-directElectricityPct,importedRenewableElectricityPct))}%`;
+        importedRenewableElectricityFill.title=`Electricidad renovable importada supuesta: ${formatNumber(importedRenewableElectricityGWh,0)} GWh/año · ${formatNumber(importedRenewableElectricityPct,1)} % del consumo final restante`;
+        importedRenewableElectricityFill.setAttribute('aria-label',importedRenewableElectricityFill.title);
+      }
+      const syntheticFuelFill=energyShare.querySelector('[data-pts-synthetic-fuel]');
+      if(syntheticFuelFill){
+        const electricDemandPct=100*electricityGridDemand/finalEnergyDemand;
+        syntheticFuelFill.style.left=`${Math.min(100,electricDemandPct)}%`;
+        syntheticFuelFill.style.width=`${Math.max(0,Math.min(100-electricDemandPct,syntheticFuelPct))}%`;
+        syntheticFuelFill.title=`Combustibles renovables sintéticos: ${formatNumber(syntheticFuelGWh,0)} GWh/año finales, obtenidos con ${formatNumber(syntheticFuelElectricityInputGWh,0)} GWh/año eléctricos excedentarios y un rendimiento central del ${formatNumber(100*syntheticFuelConversionEfficiency,0)} %`;
+        syntheticFuelFill.setAttribute('aria-label',syntheticFuelFill.title);
+      }
+      const nonElectricFill=energyShare.querySelector('[data-pts-non-electric]');
+      if(nonElectricFill){
+        nonElectricFill.style.width=`${remainingNonElectricPct}%`;
+        nonElectricFill.title=`Usos no electrificados todavía no cubiertos: ${formatNumber(remainingNonElectricGWh,0)} GWh/año · ${formatNumber(remainingNonElectricPct,1)} % del consumo final restante`;
+        nonElectricFill.setAttribute('aria-label',nonElectricFill.title);
+      }
       const aptitudeLow=activeAptitudeEntries.reduce((sum,item)=>sum+aptitudeValue(item,'annualGWhLow'),0);
       const aptitudeHigh=activeAptitudeEntries.reduce((sum,item)=>sum+aptitudeValue(item,'annualGWhHigh'),0);
-      const discountedOverlapHa=activeAptitudeEntries.filter(item=>active.has(item.technology==='wind'?'zls-wind':'zls-solar')).reduce((sum,item)=>sum+(Number(item.zlsOverlapHa)||0),0);
+      const aptitudeAreaHa=activeAptitudeEntries.reduce((sum,item)=>sum+(Number(item.additionalAreaHa)||0)*(extendedImpactMode?aptitudeDeploymentShare(item.technology,item.aptitude):1),0);
+      const discountedOverlapHa=activeAptitudeEntries.filter(item=>active.has(item.technology==='wind'?'zls-wind':'zls-solar')).reduce((sum,item)=>sum+(Number(item.zlsOverlapHa)||0)*(extendedImpactMode?aptitudeDeploymentShare(item.technology,item.aptitude):1),0);
       const zlsDetail=impactMode?[zlsWindGWh?`ZLS eólicas al ${formatNumber(100*zlsWindDeploymentShare,0)} %: ${formatNumber(zlsWindGWh,0)} GWh/año.`:'',zlsSolarGWh?`ZLS solares al ${formatNumber(100*zlsSolarDeploymentShare,0)} %: ${formatNumber(zlsSolarGWh,0)} GWh/año.`:''].filter(Boolean).join(' '):(zlsGWh?`ZLS activas: ${formatNumber(zlsGWh,0)} GWh/año.`:'');
-      const detailParts=[selectedGWh?`Instalaciones de base: ${formatNumber(selectedGWh,0)} GWh/año.`:'',zlsDetail,aptitudeGWh?`Aptitud activa sin duplicar ZLS: ${formatNumber(aptitudeGWh,0)} GWh/año${Math.abs(aptitudeHigh-aptitudeLow)>.5?` (intervalo ${formatNumber(aptitudeLow,0)}–${formatNumber(aptitudeHigh,0)})`:''}.`:'',discountedOverlapHa?`Solapamiento descontado: ${formatNumber(discountedOverlapHa,0)} ha.`:''].filter(Boolean).join(' ');
-      energyShare.querySelector('[data-pts-energy-total]').innerHTML=`<strong>${formatNumber(totalActiveGWh,1)} GWh/año · ${formatNumber(totalActivePct,2)} %</strong><span class="pts-result-explanation">${totalActiveGWh?`Potencial de generación de todas las capas activadas. ${detailParts}${totalActivePct>100?' El potencial supera la demanda anual de referencia; no implica que pueda instalarse ni aprovecharse íntegramente.':''}`:'Activa capas para calcular su generación.'}</span>`;
-      energyShare.querySelector('[data-pts-energy-legend]').innerHTML=[...['wind','solar'].filter(technology=>generationByTechnology[technology]>0).map(technology=>`<span><i style="--legend-color:${technologyStyles[technology].color}"></i>${technologyStyles[technology].label} · ${formatNumber(generationByTechnology[technology],1)} GWh · ${formatNumber(100*generationByTechnology[technology]/electricityGridDemand,2)} %</span>`),...(impactMode?[`<span><i style="--legend-color:#168c73"></i>Autoconsumo directo · ${formatNumber(selectedSelfConsumptionGWh,1)} GWh · reduce un ${formatNumber(100*selectedSelfConsumptionGWh/activeElectrificationScenario.service,2)} % la demanda de red</span>`]:[])].join('');
+      const detailParts=[selectedGWh?`Instalaciones de base: ${formatNumber(selectedGWh,0)} GWh/año.`:'',zlsDetail,aptitudeGWh?`Aptitud añadida fuera de ZLS: ${formatNumber(aptitudeAreaHa,0)} ha territoriales y ${formatNumber(aptitudeGWh,0)} GWh/año${Math.abs(aptitudeHigh-aptitudeLow)>.5?` (intervalo ${formatNumber(aptitudeLow,0)}–${formatNumber(aptitudeHigh,0)})`:''}.`:'',discountedOverlapHa?`Solapamiento con ZLS ya descontado: ${formatNumber(discountedOverlapHa,0)} ha.`:''].filter(Boolean).join(' ');
+      energyShare.querySelector('[data-pts-energy-total]').innerHTML=`<strong>${formatNumber(coveredFinalEnergyGWh,1)} GWh/año${impactMode?` · ${formatNumber(electricCoveragePct,2)} % del consumo eléctrico restante · ${formatNumber(totalActivePct,2)} % del consumo final restante`:` · ${formatNumber(totalActivePct,2)} %`}</strong><span class="pts-result-explanation">${totalRenewableSupplyGWh?`Generación eólica y solar seleccionada: ${formatNumber(totalRenewableSupplyGWh,0)} GWh/año. ${detailParts}${syntheticFuelGWh?` El excedente eléctrico aporta ${formatNumber(syntheticFuelGWh,0)} GWh/año de combustibles renovables sintéticos tras una conversión central del ${formatNumber(100*syntheticFuelConversionEfficiency,0)} %.`:''}${unusedSurplusElectricityGWh?` Permanecen ${formatNumber(unusedSurplusElectricityGWh,0)} GWh/año eléctricos excedentarios fuera de la cobertura final mostrada.`:''}`:'Activa capas para calcular su generación.'}</span>`;
+      energyShare.querySelector('[data-pts-energy-legend]').innerHTML=[...['wind','solar'].filter(technology=>generationByTechnology[technology]>0).map(technology=>`<span><i style="--legend-color:${technologyStyles[technology].color}"></i>${technologyStyles[technology].label} · ${formatNumber(generationByTechnology[technology],1)} GWh · ${formatNumber(100*generationByTechnology[technology]/finalEnergyDemand,2)} % de la demanda restante</span>`),...(impactMode?[`<span>Autoconsumo descontado · −${formatNumber(selectedSelfConsumptionGWh,1)} GWh</span>`,`<span><i style="--legend-color:#17191a"></i>No electrificado todavía no cubierto · ${formatNumber(remainingNonElectricGWh,0)} GWh · ${formatNumber(remainingNonElectricPct,1)} % de la demanda restante</span>`]:[])].join('');
+      if(impactMode)energyShare.querySelector('[data-pts-energy-legend]').insertAdjacentHTML('afterbegin',`<span><i class="is-imported"></i>Renovable eléctrica importada (supuesto) · ${formatNumber(importedRenewableElectricityGWh,1)} GWh · ${formatNumber(importedRenewableElectricityPct,2)} % de la demanda restante</span>`);
+      if(impactMode&&syntheticFuelGWh)energyShare.querySelector('[data-pts-energy-legend]').insertAdjacentHTML('beforeend',`<span><i class="is-synthetic-fuel"></i>Combustibles renovables sintéticos · ${formatNumber(syntheticFuelGWh,1)} GWh finales · ${formatNumber(syntheticFuelPct,2)} % de la demanda restante (entrada eléctrica: ${formatNumber(syntheticFuelElectricityInputGWh,0)} GWh)</span>`);
       const unquantifiedAptitude=[...active].some(id=>id.startsWith('aptitude-')&&!aptitudePotential[id]);
       energyShare.querySelector('[data-pts-energy-caveat]').textContent=impactMode
-        ?`Simulación lineal para comparar magnitudes con el criterio «${territorialConstraintLabels[activeTerritorialConstraint]}». Los criterios de igualdad se aplican por separado a la nueva generación ZLS eólica y solar; no redistribuyen las instalaciones de base. El dial de autoconsumo no reduce el servicio eléctrico: descuenta de la demanda de red entre 0 y 1.427 GWh/año cubiertos directamente. Los deslizadores no representan proyectos autorizados. La solar actual usa los 66,6 GWh totales vertidos a red; el mapa solo localiza las plantas de 0,7 MW o más.`
+        ?`Simulación lineal para comparar magnitudes con el criterio «${territorialConstraintLabels[activeTerritorialConstraint]}». El denominador es la demanda energética total que queda después de descontar el autoconsumo. La generación propia cubre primero la demanda eléctrica. Cuando la supera, el excedente se convierte en combustibles renovables sintéticos con un rendimiento central del 50 % y reduce la fracción negra de usos no electrificados. Este supuesto representa una mezcla orientativa de hidrógeno y derivados: la IEA sitúa la electrólisis aproximadamente entre el 64 % actual y el 74 % a largo plazo, mientras las rutas a combustibles sintéticos incorporan pérdidas adicionales. No se modelan perfiles horarios, almacenamiento, disponibilidad de CO₂ ni costes. Los criterios de igualdad se aplican por separado a la nueva generación ZLS eólica y solar; no redistribuyen las instalaciones de base. El dial de autoconsumo reduce la demanda comparada entre 0 y 1.427 GWh/año y no se dibuja como generación dentro de la barra. Los deslizadores no representan proyectos autorizados. La solar actual usa los 66,6 GWh totales vertidos a red; el mapa solo localiza las plantas de 0,7 MW o más.`
         :`El PTS y su PDF todavía son provisionales: sus geometrías pueden ampliarse o modificarse. Las ZLS y aptitudes se usan aquí como áreas de exploración, no como proyectos ni límites definitivos.${activeAptitudeEntries.length?' Alta, media, baja y muy baja muestran un máximo físico-técnico orientativo, calculado con rendimiento continuo y densidad máxima, sin limitarse al umbral de recurso favorable ni al régimen de usos propuesto por el PTS. Si la ZLS de una tecnología está activa, su coincidencia se descuenta de la aptitud; si está desactivada, la aptitud computa toda su superficie. No es producción asegurada, superficie autorizable ni escenario probable.':''}${unquantifiedAptitude?' Existe una capa activa sin estimación energética disponible.':''}${active.has('existing-solar')?' La solar actual usa los 66,6 GWh totales vertidos a red; el mapa solo localiza las plantas de 0,7 MW o más.':''}`;
+      if(impactMode)energyShare.querySelector('[data-pts-energy-caveat]').textContent+=' El tramo verde rayado completa la demanda eléctrica restante bajo el supuesto de abastecimiento con electricidad renovable importada; es una hipótesis de cierre del escenario, no una garantía de origen ni una previsión de flujos.';
       updateTerritoryChart(active,zlsAllocations||{wind:zlsAllocation('wind',1),solar:zlsAllocation('solar',1)});
       if(impactMode&&birdImpactCard&&landImpactCard){
-        const selectedWindAreaHa=BASE_WIND_AREA_HA+ZLS_WIND_AREA_HA*zlsWindDeploymentShare;
+        const windBaseShare=baseDeploymentShare('wind');
+        const solarBaseShare=baseDeploymentShare('solar');
+        const windHighShare=aptitudeDeploymentShare('wind','high');
+        const windMediumShare=aptitudeDeploymentShare('wind','medium');
+        const windLowShare=aptitudeDeploymentShare('wind','low');
+        const solarHighShare=aptitudeDeploymentShare('solar','high');
+        const solarMediumShare=aptitudeDeploymentShare('solar','medium');
+        const solarLowShare=aptitudeDeploymentShare('solar','low');
+        const selectedWindAreaHa=BASE_WIND_AREA_HA*windBaseShare+ZLS_WIND_AREA_HA*zlsWindDeploymentShare+APTITUDE_WIND_HIGH_AREA_HA*windHighShare+APTITUDE_WIND_MEDIUM_AREA_HA*windMediumShare+APTITUDE_WIND_LOW_AREA_HA*windLowShare;
         const currentBirdMortality=CORRECTED_BIRD_MORTALITY_ANNUAL;
         const selectedBirdMortality=BIRD_MORTALITY_PER_HA*selectedWindAreaHa;
-        const maxBirdMortality=BIRD_MORTALITY_PER_HA*(BASE_WIND_AREA_HA+ZLS_WIND_AREA_HA);
+        const maxBirdMortality=BIRD_MORTALITY_PER_HA*(BASE_WIND_AREA_HA+ZLS_WIND_AREA_HA+APTITUDE_WIND_HIGH_AREA_HA+APTITUDE_WIND_MEDIUM_AREA_HA+APTITUDE_WIND_LOW_AREA_HA);
         const birdFill=birdImpactCard.querySelector('[data-pts-bird-fill]');
         const birdMarker=birdImpactCard.querySelector('[data-pts-bird-marker]');
         birdFill.style.width=`${Math.min(62,62*selectedBirdMortality/maxBirdMortality)}%`;
@@ -663,7 +897,7 @@
         birdImpactCard.querySelector('[data-pts-bird-total]').textContent=`≈${formatNumber(selectedBirdMortality,0)} aves/año`;
 
         const selectedEndangeredBirdMortality=ENDANGERED_BIRD_PER_HA*selectedWindAreaHa;
-        const maxEndangeredBirdMortality=ENDANGERED_BIRD_PER_HA*(BASE_WIND_AREA_HA+ZLS_WIND_AREA_HA);
+        const maxEndangeredBirdMortality=ENDANGERED_BIRD_PER_HA*(BASE_WIND_AREA_HA+ZLS_WIND_AREA_HA+APTITUDE_WIND_HIGH_AREA_HA+APTITUDE_WIND_MEDIUM_AREA_HA+APTITUDE_WIND_LOW_AREA_HA);
         const endangeredFill=birdImpactCard.querySelector('[data-pts-endangered-fill]');
         const endangeredMarker=birdImpactCard.querySelector('[data-pts-endangered-marker]');
         endangeredFill.style.width=`${Math.min(62,62*selectedEndangeredBirdMortality/maxEndangeredBirdMortality)}%`;
@@ -672,7 +906,8 @@
         birdImpactCard.querySelector('[data-pts-endangered-max]').textContent='más mortalidad →';
         birdImpactCard.querySelector('[data-pts-endangered-total]').textContent=`≈${formatNumber(selectedEndangeredBirdMortality,2)}/año`;
 
-        const selectedSolarTotalHa=BASE_SOLAR_TOTAL_HA+(MAX_SOLAR_TOTAL_HA-BASE_SOLAR_TOTAL_HA)*zlsSolarDeploymentShare;
+        const selectedSolarTotalHa=BASE_SOLAR_TOTAL_HA*solarBaseShare+(MAX_SOLAR_TOTAL_HA-BASE_SOLAR_TOTAL_HA)*zlsSolarDeploymentShare+APTITUDE_SOLAR_HIGH_AREA_HA*solarHighShare+APTITUDE_SOLAR_MEDIUM_AREA_HA*solarMediumShare+APTITUDE_SOLAR_LOW_AREA_HA*solarLowShare;
+        const maximumSolarTotalHa=MAX_SOLAR_TOTAL_HA+APTITUDE_SOLAR_HIGH_AREA_HA+APTITUDE_SOLAR_MEDIUM_AREA_HA+APTITUDE_SOLAR_LOW_AREA_HA;
         const selectedCroplandHa=selectedSolarTotalHa*DOCUMENTED_CROPLAND_SHARE;
         const selectedPastureHa=selectedSolarTotalHa*DOCUMENTED_PASTURE_SHARE;
         const currentCroplandHa=CURRENT_SOLAR_TOTAL_HA*DOCUMENTED_CROPLAND_SHARE;
@@ -696,7 +931,7 @@
           const selectedAgrarianHa=selectedCroplandHa+selectedPastureHa;
           const renewableJobs=selectedSolarTotalHa*RENEWABLE_OM_JOBS_PER_100_HA/100;
           const displacedAgriculturalJobs=selectedAgrarianHa*AGRICULTURAL_JOBS_PER_100_HA/100;
-          const maxRenewableJobs=MAX_SOLAR_TOTAL_HA*RENEWABLE_OM_JOBS_PER_100_HA/100;
+          const maxRenewableJobs=maximumSolarTotalHa*RENEWABLE_OM_JOBS_PER_100_HA/100;
           const sharedJobsScale=Math.max(maxRenewableJobs,1);
           employmentImpactCard.querySelector('[data-pts-renewable-jobs-fill]').style.width=`${Math.min(100,100*renewableJobs/sharedJobsScale)}%`;
           employmentImpactCard.querySelector('[data-pts-agricultural-jobs-fill]').style.width=`${Math.min(100,100*displacedAgriculturalJobs/sharedJobsScale)}%`;
@@ -707,14 +942,16 @@
         }
 
         if(canonImpactCard){
-          const selectedWindTurbines=BASE_WIND_TURBINES+ZLS_WIND_TURBINES*zlsWindDeploymentShare;
+          const selectedAptitudeWindMw=(Number(aptitudePotential['aptitude-wind-high']?.potentialMW)||0)*windHighShare+(Number(aptitudePotential['aptitude-wind-medium']?.potentialMW)||0)*windMediumShare+(Number(aptitudePotential['aptitude-wind-low']?.potentialMW)||0)*windLowShare;
+          const maximumAptitudeWindMw=(Number(aptitudePotential['aptitude-wind-high']?.potentialMW)||0)+(Number(aptitudePotential['aptitude-wind-medium']?.potentialMW)||0)+(Number(aptitudePotential['aptitude-wind-low']?.potentialMW)||0);
+          const selectedWindTurbines=BASE_WIND_TURBINES*windBaseShare+ZLS_WIND_TURBINES*zlsWindDeploymentShare+selectedAptitudeWindMw/ZLS_REFERENCE_TURBINE_MW;
           const solarCanon=selectedSolarTotalHa*SOLAR_CANON_EUR_PER_HA;
           const windCanonMin=selectedWindTurbines*WIND_CANON_MIN_EUR_PER_TURBINE;
           const windCanonMax=selectedWindTurbines*WIND_CANON_MAX_EUR_PER_TURBINE;
           const totalCanonMin=solarCanon+windCanonMin;
           const totalCanonMax=solarCanon+windCanonMax;
-          const maximumSolarCanon=MAX_SOLAR_TOTAL_HA*SOLAR_CANON_EUR_PER_HA;
-          const maximumWindCanon=(BASE_WIND_TURBINES+ZLS_WIND_TURBINES)*WIND_CANON_MAX_EUR_PER_TURBINE;
+          const maximumSolarCanon=maximumSolarTotalHa*SOLAR_CANON_EUR_PER_HA;
+          const maximumWindCanon=(BASE_WIND_TURBINES+ZLS_WIND_TURBINES+maximumAptitudeWindMw/ZLS_REFERENCE_TURBINE_MW)*WIND_CANON_MAX_EUR_PER_TURBINE;
           const maximumCanon=maximumSolarCanon+maximumWindCanon;
           const formatCurrency=value=>`${formatNumber(value/1000000,value>=1000000?2:3)} M€`;
           const canonFillPct=Math.min(62,62*totalCanonMax/Math.max(maximumCanon,1));
@@ -731,8 +968,10 @@
           canonImpactCard.querySelector('[data-pts-canon-wind-track]').setAttribute('aria-label',`Canon eólico anual estimado: entre ${formatNumber(windCanonMin,0)} y ${formatNumber(windCanonMax,0)} euros.`);
         }
         if(localPublicIncomeCard){
-          const selectedWindMw=BASE_WIND_MW+ZLS_WIND_REFERENCE_MW*zlsWindDeploymentShare;
-          const maximumWindMw=BASE_WIND_MW+ZLS_WIND_REFERENCE_MW;
+          const selectedAptitudeWindMw=(Number(aptitudePotential['aptitude-wind-high']?.potentialMW)||0)*windHighShare+(Number(aptitudePotential['aptitude-wind-medium']?.potentialMW)||0)*windMediumShare+(Number(aptitudePotential['aptitude-wind-low']?.potentialMW)||0)*windLowShare;
+          const maximumAptitudeWindMw=(Number(aptitudePotential['aptitude-wind-high']?.potentialMW)||0)+(Number(aptitudePotential['aptitude-wind-medium']?.potentialMW)||0)+(Number(aptitudePotential['aptitude-wind-low']?.potentialMW)||0);
+          const selectedWindMw=BASE_WIND_MW*windBaseShare+ZLS_WIND_REFERENCE_MW*zlsWindDeploymentShare+selectedAptitudeWindMw;
+          const maximumWindMw=BASE_WIND_MW+ZLS_WIND_REFERENCE_MW+maximumAptitudeWindMw;
           const publicLandIncome=selectedWindMw*LABRAZA_PUBLIC_LAND_EUR_PER_MW_YEAR;
           const otherLocalIncome=selectedWindMw*LABRAZA_OTHER_LOCAL_INCOME_EUR_PER_MW_YEAR;
           const totalLocalIncome=publicLandIncome+otherLocalIncome;
@@ -836,6 +1075,7 @@
       const detail=story.querySelector('[data-pts-map-detail]');
       const legend=detail?.querySelector('.pts-map-legend');
       if(legend&&!legend.querySelector('[data-pts-artificialized-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-artificialized-legend><i style="background:#66517a;border:0"></i>Suelo artificializado</span>');
+      if(legend&&!legend.querySelector('[data-pts-self-consumption-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-self-consumption-legend hidden><i style="background:#168c73;border:0;border-radius:50%"></i>Autoconsumo · superficie equivalente</span>');
       try{
         const sets=await Promise.all(layers.filter(layer=>!['contours','wind-resource'].includes(layer.kind)).map(async layer=>{
           if(layer.kind==='generation-area'&&layer.file){
@@ -869,9 +1109,29 @@
           return {...layer,data:layer.kind==='existing-wind'
             ? {...mapped,features:mapped.features.filter(feature=>feature.properties?.representation==='repowering_max_envelope')}
             : layer.kind==='aptitude'
-              ? {...mapped,features:mapped.features.filter(feature=>String(feature.properties?.APTITUD||'').toUpperCase()===layer.aptitudeValue)}
+              ? {...mapped,features:groupAptitudeFeaturesByTerritory(mapped.features
+                .filter(feature=>String(feature.properties?.APTITUD||'').toUpperCase()===layer.aptitudeValue),layer.id)}
               : mapped};
         }));
+        if(extendedImpactMode){
+          sets.filter(layer=>Object.hasOwn(aptitudeTerritoryGeneration,layer.id)).forEach(layer=>{
+            const weighted=Object.fromEntries(territoryMeta.map(territory=>[territory.id,0]));
+            const rows=(layer.data.features||[]).map(feature=>{
+              const territoryId=territoryIdFromCoordinate(d3.geoCentroid(feature));
+              const weight=Math.max(0,d3.geoArea(feature)||0);
+              if(territoryId)weighted[territoryId]+=weight;
+              return {feature,territoryId,weight};
+            });
+            const assigned=Object.values(weighted).reduce((sum,value)=>sum+value,0);
+            const annual=Math.max(0,Number(aptitudePotential[layer.id]?.annualGWhEstimate)||0);
+            territoryMeta.forEach(territory=>{aptitudeTerritoryGeneration[layer.id][territory.id]=0;});
+            rows.forEach(row=>{
+              const annualGWh=assigned>0?annual*row.weight/assigned:0;
+              row.feature.properties={...(row.feature.properties||{}),__ptsTerritoryId:row.territoryId,__ptsAnnualGWh:annualGWh};
+              if(row.territoryId)aptitudeTerritoryGeneration[layer.id][row.territoryId]+=annualGWh;
+            });
+          });
+        }
         host.innerHTML='';
         const W=820,H=500;
         const territory=windCollection(window.energyMapTerritories);
@@ -1079,6 +1339,41 @@
               .text(item=>item.name);
           }
         });
+        const urbanSet=sets.find(layer=>layer.id==='urban');
+        const urbanFeatures=(urbanSet?.data?.features||[]).filter(feature=>Number(feature.properties?.superficie_ha)>0);
+        const totalUrbanAreaHa=urbanFeatures.reduce((sum,feature)=>sum+Number(feature.properties?.superficie_ha||0),0);
+        const selfConsumptionDots=urbanFeatures.map(feature=>{
+          const coordinate=d3.geoCentroid(feature);
+          const center=projection(coordinate);
+          const latitudeRadians=coordinate[1]*Math.PI/180;
+          const oneKmLongitude=1/(111.32*Math.max(.2,Math.cos(latitudeRadians)));
+          const oneKmEast=projection([coordinate[0]+oneKmLongitude,coordinate[1]]);
+          const pixelsPerKm=Math.hypot(oneKmEast[0]-center[0],oneKmEast[1]-center[1]);
+          const maximumAreaHa=SELF_CONSUMPTION_EQUIVALENT_AREA_HA*Number(feature.properties?.superficie_ha||0)/Math.max(1,totalUrbanAreaHa);
+          return {
+            municipality:feature.properties?.municipio||'Municipio',
+            coordinate,
+            x:center[0],
+            y:center[1],
+            maximumAreaHa,
+            maximumRadiusPx:pixelsPerKm*Math.sqrt((maximumAreaHa/100)/Math.PI),
+          };
+        }).filter(dot=>Number.isFinite(dot.x)&&Number.isFinite(dot.y)&&Number.isFinite(dot.maximumRadiusPx));
+        const selfConsumptionDotsGroup=viewport.append('g')
+          .attr('class','pts-map-layer pts-self-consumption-dots')
+          .attr('data-layer','self-consumption-dots')
+          .style('display','none')
+          .style('pointer-events','none');
+        const selfConsumptionDotSelection=selfConsumptionDotsGroup.selectAll('circle').data(selfConsumptionDots).join('circle')
+          .attr('cx',dot=>dot.x)
+          .attr('cy',dot=>dot.y)
+          .attr('r',0)
+          .attr('fill','#168c73')
+          .attr('fill-opacity',.82)
+          .attr('stroke','#075f4d')
+          .attr('stroke-width',.24)
+          .attr('vector-effect','non-scaling-stroke');
+        selfConsumptionDotSelection.append('title').text(dot=>`${dot.municipality}: superficie equivalente proporcional al despliegue de autoconsumo`);
         groups.get('urban')?.selectAll('text.pts-urban-label').raise();
 
         viewport.append('path').datum(territory).attr('d',path).attr('fill','none').attr('stroke','#315b51').attr('stroke-width',.48).attr('stroke-opacity',.42).style('pointer-events','none');
@@ -1094,6 +1389,10 @@
         zoomControls.setAttribute('aria-label','Controles de zoom del mapa');
         zoomControls.innerHTML='<button type="button" data-pts-zoom-in aria-label="Acercar mapa" title="Acercar">+</button><button type="button" data-pts-zoom-out aria-label="Alejar mapa" title="Alejar">−</button><button type="button" data-pts-zoom-reset aria-label="Restablecer vista del mapa" title="Restablecer vista">↺</button>';
         host.append(zoomControls);
+        if(impactMode&&territoryImpactCard){
+          territoryImpactCard.classList.add('is-map-overlay');
+          host.append(territoryImpactCard);
+        }
         zoomControls.querySelector('[data-pts-zoom-in]').addEventListener('click',()=>svg.transition().duration(220).call(zoom.scaleBy,1.6));
         zoomControls.querySelector('[data-pts-zoom-out]').addEventListener('click',()=>svg.transition().duration(220).call(zoom.scaleBy,1/1.6));
         zoomControls.querySelector('[data-pts-zoom-reset]').addEventListener('click',()=>svg.transition().duration(260).call(zoom.transform,d3.zoomIdentity));
@@ -1102,6 +1401,18 @@
           const opacity=opacityInput?Number(opacityInput.value)/100:.68;
           const zlsWindDeploymentShare=selectedDeploymentShare('wind');
           const zlsSolarDeploymentShare=selectedDeploymentShare('solar');
+          const extendedAptitudeShares={
+            'aptitude-wind-high':aptitudeDeploymentShare('wind','high'),
+            'aptitude-wind-medium':aptitudeDeploymentShare('wind','medium'),
+            'aptitude-wind-low':aptitudeDeploymentShare('wind','low'),
+            'aptitude-solar-high':aptitudeDeploymentShare('solar','high'),
+            'aptitude-solar-medium':aptitudeDeploymentShare('solar','medium'),
+            'aptitude-solar-low':aptitudeDeploymentShare('solar','low'),
+          };
+          Object.values(aptitudeTerritorySelectedGeneration).forEach(byTerritory=>territoryMeta.forEach(territory=>{byTerritory[territory.id]=0;}));
+          if(extendedImpactMode)Object.entries(extendedAptitudeShares).forEach(([layerId,share])=>{
+            story.querySelector(`[data-pts-layer="${layerId}"]`)?.setAttribute('aria-pressed',String(share>.0001));
+          });
           const zlsAllocations=impactMode?currentZlsAllocations():null;
           if(impactMode)groups.forEach(group=>group.style('display','none'));
           story.querySelectorAll('[data-pts-layer]').forEach(button=>{
@@ -1143,19 +1454,105 @@
                 });
               });
             }
+            if(extendedImpactMode&&group&&Object.hasOwn(extendedAptitudeShares,button.dataset.ptsLayer)){
+              const fraction=Math.max(0,Math.min(1,extendedAptitudeShares[button.dataset.ptsLayer]||0));
+              const rows=group.selectAll('path.pts-map-feature').nodes().map((node,index)=>{
+                const feature=d3.select(node).datum();
+                return {
+                  node,index,feature,
+                  territoryId:feature?.properties?.__ptsTerritoryId||territoryIdFromCoordinate(d3.geoCentroid(feature)),
+                  annualGWh:Math.max(0,Number(feature?.properties?.__ptsAnnualGWh)||0),
+                  weight:Math.max(.0001,d3.geoArea(feature)||1),
+                };
+              });
+              let remaining=rows.reduce((sum,row)=>sum+row.weight,0)*fraction;
+              rows.forEach(row=>{
+                const selectedFraction=Math.max(0,Math.min(1,remaining/row.weight));
+                row.node.dataset.ptsTerritoryId=row.territoryId||'';
+                row.node.dataset.ptsAnnualGwh=String(row.annualGWh);
+                row.node.style.display=selectedFraction>.0001?'':'none';
+                row.node.dataset.ptsSelectedFraction=String(selectedFraction);
+                if(selectedFraction>.0001&&selectedFraction<.9999){
+                  const clipId=svgId(`impact-${button.dataset.ptsLayer}-selection-${row.index}`);
+                  let clip=defs.select(`#${clipId}`);
+                  if(clip.empty())clip=defs.append('clipPath').attr('id',clipId).attr('clipPathUnits','userSpaceOnUse').append('rect');
+                  const box=row.node.getBBox();
+                  defs.select(`#${clipId}`).select('rect').attr('x',box.x).attr('y',box.y).attr('width',Math.max(0,box.width*selectedFraction)).attr('height',Math.max(0,box.height));
+                  row.node.setAttribute('clip-path',`url(#${clipId})`);
+                }else row.node.removeAttribute('clip-path');
+                if(row.territoryId&&aptitudeTerritorySelectedGeneration[button.dataset.ptsLayer]?.[row.territoryId]!==undefined){
+                  aptitudeTerritorySelectedGeneration[button.dataset.ptsLayer][row.territoryId]+=row.annualGWh*selectedFraction;
+                }
+                remaining=Math.max(0,remaining-row.weight*selectedFraction);
+              });
+            }
           });
+          if(extendedImpactMode){
+            ['wind','solar'].forEach(technology=>{
+              const share=baseDeploymentShare(technology);
+              [`existing-${technology}`,`approved-${technology}`,`pipeline-${technology}`].forEach(layerId=>{
+                const group=groups.get(layerId);
+                if(!group)return;
+                group.style('display',share>.0001?null:'none').style('opacity',share);
+              });
+            });
+          }
+          const selfConsumptionShare=impactMode?Math.max(0,Math.min(1,Number(impactSelfConsumptionSlider?.value||0)/100)):0;
+          selfConsumptionDotsGroup
+            .style('display',selfConsumptionShare>.0001?null:'none')
+            .style('opacity',1);
+          selfConsumptionDotSelection
+            .attr('r',dot=>dot.maximumRadiusPx*Math.sqrt(selfConsumptionShare));
+          const selfConsumptionLegend=legend?.querySelector('[data-pts-self-consumption-legend]');
+          if(selfConsumptionLegend)selfConsumptionLegend.hidden=selfConsumptionShare<=.0001;
+          if(selfConsumptionShare>.0001)selfConsumptionDotsGroup.raise();
+          groups.get('urban')?.selectAll('text.pts-urban-label').raise();
           if(impactMode){
             const windOutput=story.querySelector('[data-pts-impact-wind-output]');
             const solarOutput=story.querySelector('[data-pts-impact-solar-output]');
             const selfConsumptionOutput=story.querySelector('[data-pts-impact-self-consumption-output]');
             const windLimit=territorialConstraintProfile('wind').maxShare*100;
             const solarLimit=territorialConstraintProfile('solar').maxShare*100;
-            if(windOutput)windOutput.textContent=`${formatNumber(zlsWindDeploymentShare*100,1)} % eólico${windLimit<99.95?` · tope ${formatNumber(windLimit,1)} %`:''}`;
-            if(solarOutput)solarOutput.textContent=`${formatNumber(zlsSolarDeploymentShare*100,1)} % solar${solarLimit<99.95?` · tope ${formatNumber(solarLimit,1)} %`:''}`;
+            const outputLabel=(technology,zlsShare,limit)=>{
+              if(!extendedImpactMode)return `${formatNumber(zlsShare*100,1)} % ${technology==='wind'?'eólico':'solar'}${limit<99.95?` · tope ${formatNumber(limit,1)} %`:''}`;
+              const state=deploymentState(technology);
+              if(state.baseShare<.9999)return `${formatNumber(state.baseShare*100,1)} % de la base ${technology==='wind'?'eólica':'solar'}`;
+              if(state.zlsShare<=.001)return 'Situación de partida';
+              if(state.zlsShare<.9999)return `Base + ${formatNumber(state.zlsShare*100,1)} % ZLS`;
+              if(state.highShare<.9999)return `Base + ZLS + ${formatNumber(state.highShare*100,1)} % aptitud alta`;
+              if(state.mediumShare<.9999)return `Base + ZLS + alta + ${formatNumber(state.mediumShare*100,1)} % aptitud media`;
+              if(state.lowShare<.9999)return `Base + ZLS + alta + media + ${formatNumber(state.lowShare*100,1)} % aptitud baja`;
+              if(state.lowShare>.9999)return 'Base + ZLS + aptitud alta, media y baja';
+              return 'Situación de partida';
+            };
+            if(windOutput)windOutput.textContent=outputLabel('wind',zlsWindDeploymentShare,windLimit);
+            if(solarOutput)solarOutput.textContent=outputLabel('solar',zlsSolarDeploymentShare,solarLimit);
+            if(extendedImpactMode){
+              ['wind','solar'].forEach(technology=>{
+                const state=deploymentState(technology);
+                const highLayer=aptitudePotential[`aptitude-${technology}-high`]||{};
+                const mediumLayer=aptitudePotential[`aptitude-${technology}-medium`]||{};
+                const lowLayer=aptitudePotential[`aptitude-${technology}-low`]||{};
+                const highArea=(Number(highLayer.additionalAreaHa)||0)*state.highShare;
+                const mediumArea=(Number(mediumLayer.additionalAreaHa)||0)*state.mediumShare;
+                const lowArea=(Number(lowLayer.additionalAreaHa)||0)*state.lowShare;
+                const highGWh=(Number(highLayer.annualGWhEstimate)||0)*state.highShare;
+                const mediumGWh=(Number(mediumLayer.annualGWhEstimate)||0)*state.mediumShare;
+                const lowGWh=(Number(lowLayer.annualGWhEstimate)||0)*state.lowShare;
+                const detailNode=story.querySelector(`[data-pts-impact-${technology}-stage-detail]`);
+                if(!detailNode)return;
+                const aptitudeDetail=highArea+mediumArea+lowArea>0?` Fuera de ZLS: <strong>${formatNumber(highArea,0)} ha</strong> de aptitud alta, <strong>${formatNumber(mediumArea,0)} ha</strong> de aptitud media y <strong>${formatNumber(lowArea,0)} ha</strong> de aptitud baja, con ≈${formatNumber(highGWh+mediumGWh+lowGWh,0)} GWh/año adicionales.`:' Las áreas de aptitud se incorporan después de completar las ZLS.';
+                detailNode.innerHTML=`<strong>${formatNumber(state.selected,0)} GWh/año seleccionados.</strong>${aptitudeDetail}`;
+              });
+            }
             if(selfConsumptionOutput){
               const share=Math.max(0,Math.min(1,Number(impactSelfConsumptionSlider?.value||0)/100));
-              selfConsumptionOutput.textContent=`${formatNumber(share*100,1)} % · ${formatNumber(SELF_CONSUMPTION_DIRECT_2050_GWH*share,0)} GWh/año`;
+              selfConsumptionOutput.textContent=`${formatNumber(share*100,1)} % · ${formatNumber(SELF_CONSUMPTION_DIRECT_2050_GWH*share,0)} GWh/año · ≈${formatNumber(SELF_CONSUMPTION_EQUIVALENT_AREA_HA*share,0)} ha`;
             }
+            const electrificationOutput=story.querySelector('[data-pts-impact-electrification-output]');
+            if(electrificationOutput)electrificationOutput.textContent=`${formatNumber(activeElectrificationScenario.share,1)} % · ${formatNumber(activeElectrificationScenario.service,0)} GWh/año`;
+            const finalConsumptionOutput=story.querySelector('[data-pts-impact-final-consumption-output]');
+            if(finalConsumptionOutput)finalConsumptionOutput.textContent=`${formatNumber(activeElectrificationScenario.finalConsumptionReduction,1)} % menos · ${formatNumber(activeElectrificationScenario.registeredFinal,0)} GWh/año`;
           }
           const windAptitudeActive=[...story.querySelectorAll('[data-pts-layer^="aptitude-wind-"]')].some(button=>button.getAttribute('aria-pressed')==='true');
           const solarAptitudeActive=[...story.querySelectorAll('[data-pts-layer^="aptitude-solar-"]')].some(button=>button.getAttribute('aria-pressed')==='true');
@@ -1205,6 +1602,14 @@
         impactWindSlider?.addEventListener('input',update);
         impactSolarSlider?.addEventListener('input',update);
         impactSelfConsumptionSlider?.addEventListener('input',update);
+        impactElectrificationSlider?.addEventListener('input',()=>{
+          updateImpactElectrificationScenario();
+          update();
+        });
+        impactFinalConsumptionSlider?.addEventListener('input',()=>{
+          updateImpactElectrificationScenario();
+          update();
+        });
         updateSliderConstraints();
         update();
       }catch(error){

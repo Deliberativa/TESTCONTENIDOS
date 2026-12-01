@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explorador interactivo de escenarios e impactos del despliegue renovable en Euskadi.">
+<title>Diales y escenarios · Libro Blanco de la ACTECC</title>
+<link rel="stylesheet" href="assets/styles/actecc-shell.css">
+<style>
+:root{--ink:#183f37;--sub:#557169;--border:#cfe3dc;--soft:#f7faf8;--green:#009b7a;--green-dark:#007b65;--lime:#cddd23}*{box-sizing:border-box}body{margin:0;color:var(--ink);font-family:Arial,"Helvetica Neue",sans-serif;line-height:1.45;background:#fff}.hero{padding:3.2rem clamp(1.25rem,7vw,6rem);color:#fff;background:linear-gradient(112deg,#009b7a,#23aa68 48%,#d3df20)}.hero h1{margin:0;font-size:clamp(2rem,5vw,4rem);line-height:1.05}.hero p{max-width:75ch;margin:.35rem 0 0}.hero-about{max-width:94ch;margin:.45rem 0 0}.hero-about summary{display:inline-flex;align-items:center;gap:.42rem;padding:.25rem .55rem;border:1px solid rgba(255,255,255,.58);border-radius:999px;color:#fff;background:rgba(17,68,57,.14);font-size:.67rem;font-weight:800;line-height:1.2;cursor:pointer;list-style:none}.hero-about summary::-webkit-details-marker{display:none}.hero-about summary::after{content:"+";font-size:.88rem;line-height:1}.hero-about[open] summary::after{content:"−"}.hero .hero-about p{max-width:94ch;margin:.42rem 0 0;padding:.5rem .65rem;border-left:3px solid rgba(255,255,255,.72);color:#fff;background:rgba(14,72,59,.17);font-size:.73rem;line-height:1.46}nav{display:flex;gap:1.3rem;flex-wrap:wrap;padding:1rem clamp(1.25rem,6vw,4.5rem);background:var(--soft);border-bottom:1px solid var(--border)}nav a{color:var(--sub);text-decoration:none}.active{color:var(--green-dark);font-weight:700;border-bottom:3px solid var(--lime);padding-bottom:.3rem}footer{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.4rem clamp(1.25rem,6vw,4.5rem);color:#fff;background:linear-gradient(90deg,#009b7a,#cddd23)}footer a{color:#fff;font-weight:700}
+.actecc-shell>main{width:100%;max-width:none;margin:0;padding:1.25rem 0 2.5rem}.version-index{margin:0 0 1rem;padding:.9rem 1rem;border:1px solid #c9dbd5;border-radius:0;background:linear-gradient(135deg,#f4faf7,#fbfced)}.version-index h2{margin:0 0 .55rem;color:#315d52;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}.version-buttons{display:flex;gap:.55rem;flex-wrap:wrap}.version-button{display:inline-flex;align-items:center;min-height:2.45rem;padding:.55rem .85rem;border:1px solid #82aa9d;border-radius:.55rem;color:#28564b;background:#fff;text-decoration:none;font-size:.82rem;font-weight:800}.version-button:hover{border-color:#168a72;box-shadow:0 4px 12px rgba(24,63,55,.1)}.version-button.active{border-color:#168a72;border-bottom-width:1px;padding-bottom:.55rem;color:#fff;background:#168a72}.dial-intro{margin:0 0 1rem;padding:1rem 1.2rem;border:1px solid #c9dbd5;border-left:5px solid #168a72;border-radius:0;background:#f3f8f6;color:#315b51}.dial-intro h2{margin:0 0 .35rem;color:#173f37;font-size:1.15rem}.dial-intro p{margin:0;line-height:1.55}.model-frame{display:block;width:100%;min-height:1200px;border:0;background:#fff}.model-shell{overflow:hidden;border-block:1px solid #c9dbd5;border-inline:0;border-radius:0;background:#fff;box-shadow:none}@media(max-width:760px){.dial-intro{padding:.85rem}.version-button{flex:1 1 14rem}}
+</style>
+</head>
+<body class="actecc-shell">
+<header class="hero"><p class="hero-kicker">Libro Blanco de la Asamblea Ciudadana de Transición Energética y Cambio Climático de Euskadi · ACTECC</p><h1>Diales y escenarios</h1><p class="hero-subtitle">Explora cómo distintos niveles de despliegue renovable modifican la generación y los impactos asociados.</p><details class="hero-about"><summary>Sobre este Libro Blanco</summary><p>Este documento ofrece una base común de información para la deliberación de la Asamblea Ciudadana. Distingue los datos observados de las estimaciones y de los escenarios de futuro, explicita los principales supuestos y reúne las fuentes utilizadas.</p></details></header>
+<nav aria-label="Navegación principal"><a href="comparacion_escenarios_euskadi.html">Energía, clima y futuros de Euskadi</a><a href="comparativa_impactos.html">Dilema y comparativa de impactos</a><a class="active" href="diales_escenarios.html" aria-current="page">Diales y escenarios</a><a href="que_es_actecc.html">Asamblea Ciudadana</a><a href="modelo_coherencia_energetica.html">Modelo y metodología</a><a href="relato.html">Relato</a><a href="glosario.html">Glosario</a><a href="referencias.html">Referencias</a></nav>
+<main>
+  <section class="version-index" aria-labelledby="version-index-title"><h2 id="version-index-title">Versiones del modelo</h2><div class="version-buttons"><a class="version-button" data-model-version="zls" href="diales_escenarios.html?version=zls">Versión 1 · limitada a ZLS</a><a class="version-button" data-model-version="sin-limite-zls" href="diales_escenarios.html?version=sin-limite-zls">Versión 2 · sin límite en ZLS</a></div></section>
+  <section class="dial-intro" aria-labelledby="dial-intro-title"><h2 id="dial-intro-title">Versión 1 · limitada a ZLS</h2><p data-version-description>Parte de las instalaciones existentes, aprobadas y en tramitación y permite añadir una proporción creciente del potencial ZLS. El mapa y todos los indicadores se actualizan de forma conjunta.</p></section>
+  <div class="model-shell"><iframe class="model-frame" id="model-frame" title="Modelo interactivo de valoración de impactos" src="comparacion_escenarios_euskadi.html?vista=diales-escenarios#modelo-valoracion-impactos" allowfullscreen></iframe></div>
+</main>
+<footer><a href="comparacion_escenarios_euskadi.html">Volver a Energía, clima y futuros de Euskadi</a><span>Asamblea Ciudadana de Transición Energética y Cambio Climático de Euskadi</span></footer>
+<script>
+const modelFrame=document.getElementById('model-frame');
+const versionParams=new URLSearchParams(location.search);
+const activeVersion=versionParams.get('version')==='sin-limite-zls'?'sin-limite-zls':'zls';
+document.querySelectorAll('[data-model-version]').forEach(link=>{
+  const active=link.dataset.modelVersion===activeVersion;
+  link.classList.toggle('active',active);
+  if(active)link.setAttribute('aria-current','page');
+});
+const versionTitle=document.getElementById('dial-intro-title');
+const versionDescription=document.querySelector('[data-version-description]');
+if(activeVersion==='sin-limite-zls'){
+  versionTitle.textContent='Versión 2 · sin límite en ZLS';
+  versionDescription.textContent='Permite recorrer todo el intervalo: desde cero generación eólica y solar propia, pasando por la situación actual y el despliegue completo de las ZLS, hasta incorporar sucesivamente la aptitud alta y la aptitud media exteriores a ellas. El mapa, las áreas, la generación estimada y los indicadores se actualizan de forma conjunta.';
+  modelFrame.src='comparacion_escenarios_euskadi.html?vista=diales-escenarios&modelo=sin-limite-zls#modelo-valoracion-impactos';
+}
+const resizeModelFrame=()=>{
+  try{
+    const doc=modelFrame.contentDocument;
+    if(!doc)return;
+    const height=Math.max(1100,doc.documentElement.scrollHeight,doc.body.scrollHeight);
+    modelFrame.style.height=`${height}px`;
+  }catch(error){}
+};
+modelFrame.addEventListener('load',()=>{
+  resizeModelFrame();
+  try{new ResizeObserver(resizeModelFrame).observe(modelFrame.contentDocument.body)}catch(error){}
+  setTimeout(resizeModelFrame,500);
+  setTimeout(resizeModelFrame,1800);
+});
+window.addEventListener('resize',resizeModelFrame);
+</script>
+</body>
+</html>
