@@ -6,7 +6,7 @@
     if(window.energyMapPtsOfflineData)return Promise.resolve(window.energyMapPtsOfflineData);
     if(!offlineBundlePromise)offlineBundlePromise=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=new URL('data/pts-map-offline-bundle.js?v=20261112b',scriptBase).href;
+      script.src=new URL('data/pts-map-offline-bundle.js?v=20261202a',scriptBase).href;
       script.onload=()=>window.energyMapPtsOfflineData?resolve(window.energyMapPtsOfflineData):reject(Error('Respaldo cartográfico local vacío'));
       script.onerror=()=>reject(Error('No se ha podido cargar el respaldo cartográfico local'));
       document.head.append(script);
@@ -55,6 +55,7 @@
     {id:'artificialized',file:'udalplan-artificialized-2024.geojson',kind:'artificialized',tech:'Suelo artificializado'},
     {id:'urban',file:'udalplan-urban-2024.geojson',kind:'urban',tech:'Suelo urbano'},
     {id:'roads',file:'bta-main-roads-2025.geojson',kind:'roads',tech:'Carreteras principales'},
+    {id:'red-kite',file:'red-kite-winter-presence-2014.geojson',kind:'red-kite',tech:'Milano real'},
   ];
 
   const windGeometry=geometry=>geometry?.type==='Polygon'
@@ -71,6 +72,10 @@
   const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const formatNumber=(value,digits=1)=>Number(value).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:digits});
   const SELF_CONSUMPTION_DIRECT_2050_GWH=1427.4813601453334;
+  // Origen, no ruta: el balance territorial de 2030 estima 632 GWh/año de
+  // excedente navarro enviado a Euskadi, con un 82 % de generación renovable.
+  // No se incluye electricidad de otros territorios que solo transite por allí.
+  const NAVARRA_RENEWABLE_EXPORT_TO_EUSKADI_2030_GWH=632*.82;
   const SELF_CONSUMPTION_REFERENCE_MW=1080;
   const SELF_CONSUMPTION_EQUIVALENT_AREA_HA=SELF_CONSUMPTION_REFERENCE_MW*SOLAR_EQUIVALENT_HA_PER_MW;
   const ELECTRICITY_SERVICE_2050_GWH=18745.5996;
@@ -283,7 +288,7 @@
       if(impactHelp)legendBody.append(impactHelp.cloneNode(true));
       const legend=detailPanel?.querySelector('.pts-map-legend');
       if(extendedImpactMode&&legend){
-        legend.insertAdjacentHTML('beforeend',`<span><i style="background:${windAptitudeColors.ALTA}"></i>Aptitud eólica alta</span><span><i style="background:${windAptitudeColors.MEDIA}"></i>Aptitud eólica media</span><span><i style="background:${solarAptitudeColors.ALTA}"></i>Aptitud solar alta</span><span><i style="background:${solarAptitudeColors.MEDIA}"></i>Aptitud solar media</span>`);
+        legend.insertAdjacentHTML('beforeend',`<span><i style="background:${windAptitudeColors.ALTA}"></i>Aptitud eólica alta</span><span><i style="background:${windAptitudeColors.MEDIA}"></i>Aptitud eólica media</span><span><i style="background:radial-gradient(circle,${solarAptitudeColors.ALTA} 0 23%,transparent 25%) 0 0/5px 5px;border:0"></i>Aptitud solar · ocupación provisional del 10 %</span><span><i style="background:radial-gradient(circle,#c58b00 0 29%,transparent 31%) 0 0/5px 5px;border:0"></i>ZLS solar · ocupación provisional del 15 %</span>`);
       }
       if(legend)legendBody.append(legend.cloneNode(true));
       contextRow?.append(legendDetails);
@@ -303,6 +308,11 @@
     energyShare.setAttribute('aria-live','polite');
     energyShare.innerHTML=`<h5>${impactMode?'Cobertura del consumo eléctrico y energético final en 2050':'Potencial físico-técnico de las capas activadas'}</h5>${impactMode?'<div class="pts-electrification-fixed"><span>Nivel de electrificación elegido</span><strong data-pts-chosen-electrification>52 % · 18.746 GWh/año</strong></div>':'<div class="pts-electrification-switch"><span>Nivel de electrificación del consumo final</span><div role="group" aria-label="Nivel de electrificación"><button type="button" data-pts-electrification="current" aria-pressed="false">Actual · 24,8 %</button><button type="button" data-pts-electrification="reference" aria-pressed="true">52 %</button><button type="button" data-pts-electrification="high" aria-pressed="false">66,7 %</button><button type="button" data-pts-electrification="full" aria-pressed="false">100 %</button></div></div>'}<p class="pts-energy-share-intro" data-pts-energy-intro></p><div class="pts-energy-track" data-pts-energy-track><div class="pts-energy-potential-fill" data-pts-potential-fill hidden></div>${impactMode?'<div class="pts-energy-non-electric" data-pts-non-electric aria-label="Consumo final no electrificado"></div>':''}</div><div class="pts-energy-scale"><span>0 %</span><span>100 % de la demanda restante</span></div><p class="pts-energy-total" data-pts-energy-total><strong>0 GWh/año · 0 %</strong>Activa capas para calcular su generación.</p><div class="pts-energy-legend" data-pts-energy-legend></div><p class="pts-energy-caveat" data-pts-energy-caveat>Las ZLS y las aptitudes representan potencial territorial, no proyectos autorizados.</p>`;
     if(impactMode){
+      const navarraImportedRenewableElectricityFill=document.createElement('div');
+      navarraImportedRenewableElectricityFill.className='pts-energy-imported-navarra';
+      navarraImportedRenewableElectricityFill.dataset.ptsImportedElectricityNavarra='';
+      navarraImportedRenewableElectricityFill.setAttribute('aria-label','Electricidad renovable generada en Navarra que llega a Euskadi');
+      energyShare.querySelector('[data-pts-non-electric]')?.insertAdjacentElement('beforebegin',navarraImportedRenewableElectricityFill);
       const importedRenewableElectricityFill=document.createElement('div');
       importedRenewableElectricityFill.className='pts-energy-imported';
       importedRenewableElectricityFill.dataset.ptsImportedElectricity='';
@@ -327,7 +337,7 @@
       birdImpactCard=document.createElement('article');
       birdImpactCard.className='pts-impact-metric is-birds';
       birdImpactCard.setAttribute('aria-live','polite');
-      birdImpactCard.innerHTML=`<h5>Mortalidad estimada de aves</h5><div class="pts-impact-reference"><span>Media corregida en tres parques actuales</span><strong>65,25 aves/año</strong></div><span class="pts-impact-method-tag">Extrapolación ilustrativa por superficie eólica</span><p class="pts-impact-metric-intro">La estimación aumenta con el área eólica incorporada por el modelo. Sirve para comparar órdenes de magnitud, no para predecir la mortalidad de cada emplazamiento.</p><div class="pts-impact-track" role="img" data-pts-bird-track><span class="pts-impact-track-fill" data-pts-bird-fill></span><i class="pts-impact-track-marker" data-pts-bird-marker></i><b class="pts-impact-track-value" data-pts-bird-total></b></div><div class="pts-impact-scale"><span>≈66/año actuales</span><span data-pts-bird-max></span></div><section class="pts-impact-submetric is-endangered" aria-labelledby="pts-endangered-birds-title"><h6 id="pts-endangered-birds-title">Aves catalogadas «En peligro de extinción» (milano real)</h6><div class="pts-impact-reference"><span>Mínimo documentado entre 2007 y 2024</span><strong>≥5 milanos reales · 0,28/año</strong></div><p class="pts-impact-metric-intro">La barra aplica esa tasa histórica al área eólica incorporada para mostrar un orden de magnitud.</p><div class="pts-impact-track" role="img" data-pts-endangered-track><span class="pts-impact-track-fill" data-pts-endangered-fill></span><i class="pts-impact-track-marker" data-pts-endangered-marker></i><b class="pts-impact-track-value" data-pts-endangered-total></b></div><div class="pts-impact-scale"><span>≈0,28/año documentados</span><span data-pts-endangered-max></span></div></section><p class="pts-impact-metric-caveat">Base: media corregida de 65,25 aves/año —0,44 por aerogenerador— en Badaia, Elgea‑Urkilla y Oiz durante los cuatro años comparables. Los cinco milanos reales constituyen un mínimo documentado, no el total real de aves amenazadas muertas. Ambas tasas se escalan por área territorial comparable. La ubicación, las especies, el diseño, la detectabilidad y las medidas de parada pueden cambiar radicalmente el resultado. <a href="comparativa_impactos.html#wind-birds">Ver datos y fuentes</a>.</p>`;
+      birdImpactCard.innerHTML=`<h5>Mortalidad estimada de aves</h5><div class="pts-impact-reference"><span>Media corregida en tres parques actuales</span><strong>65,25 aves/año</strong></div><span class="pts-impact-method-tag">Extrapolación ilustrativa por superficie eólica</span><p class="pts-impact-metric-intro">La estimación aumenta con el área eólica incorporada por el modelo. Sirve para comparar órdenes de magnitud, no para predecir la mortalidad de cada emplazamiento.</p><div class="pts-impact-track" role="img" data-pts-bird-track><span class="pts-impact-track-fill" data-pts-bird-fill></span><i class="pts-impact-track-marker" data-pts-bird-marker></i><b class="pts-impact-track-value" data-pts-bird-total></b></div><div class="pts-impact-scale"><span>≈66/año actuales</span><span data-pts-bird-max></span></div><section class="pts-impact-submetric is-endangered" aria-labelledby="pts-endangered-birds-title"><div class="pts-endangered-heading"><h6 id="pts-endangered-birds-title">Aves catalogadas «En peligro de extinción» (milano real)</h6><div class="pts-red-kite-actions"><button type="button" class="pts-red-kite-toggle" aria-pressed="false" data-pts-layer="red-kite">Ver zonas</button><details class="pts-red-kite-info"><summary>Más información</summary><div class="pts-red-kite-info-panel"><p><strong>Qué muestran:</strong> cuadrículas UTM de 10 × 10 km en las que se observó presencia invernal del milano real durante los recorridos del censo de 2014.</p><p><strong>Qué no muestran:</strong> no son áreas críticas ni zonas de protección legal; tampoco significan que toda la cuadrícula sea utilizada de forma homogénea o que la especie siga presente hoy.</p><p>La cuadrícula evita publicar la localización exacta de dormideros sensibles y sirve solo para contrastar de forma aproximada su distribución conocida con las áreas eólicas. No modifica por sí misma la estimación de mortalidad. <a href="https://www.euskadi.eus/contenidos/documentacion/censo_milano_real/es_def/adjuntos/MemoriaCensoMilanoreal2014.pdf" target="_blank" rel="noopener">Fuente: Gobierno Vasco y SEO/BirdLife</a>.</p></div></details></div></div><div class="pts-impact-reference"><span>Mínimo documentado entre 2007 y 2024</span><strong>≥5 milanos reales · 0,28/año</strong></div><p class="pts-impact-metric-intro">La barra aplica esa tasa histórica al área eólica incorporada para mostrar un orden de magnitud. La capa muestra presencia invernal observada por cuadrículas de 10 × 10 km en 2014.</p><div class="pts-impact-track" role="img" data-pts-endangered-track><span class="pts-impact-track-fill" data-pts-endangered-fill></span><i class="pts-impact-track-marker" data-pts-endangered-marker></i><b class="pts-impact-track-value" data-pts-endangered-total></b></div><div class="pts-impact-scale"><span>≈0,28/año documentados</span><span data-pts-endangered-max></span></div></section><p class="pts-impact-metric-caveat">Base: media corregida de 65,25 aves/año —0,44 por aerogenerador— en Badaia, Elgea‑Urkilla y Oiz durante los cuatro años comparables. Los cinco milanos reales constituyen un mínimo documentado, no el total real de aves amenazadas muertas. Ambas tasas se escalan por área territorial comparable. La ubicación, las especies, el diseño, la detectabilidad y las medidas de parada pueden cambiar radicalmente el resultado. La capa de distribución procede del censo invernante de 2014 y no delimita áreas críticas ni garantiza presencia actual. <a href="comparativa_impactos.html#wind-birds">Ver datos y fuentes</a>.</p>`;
       landImpactCard=document.createElement('article');
       landImpactCard.className='pts-impact-metric is-land';
       landImpactCard.setAttribute('aria-live','polite');
@@ -358,7 +368,7 @@
       territoryImpactCard=document.createElement('article');
       territoryImpactCard.className='pts-impact-metric is-territory';
       territoryImpactCard.setAttribute('aria-live','polite');
-      territoryImpactCard.innerHTML=`<div class="pts-territory-head"><div><h5>Distribución territorial de la generación</h5><p data-pts-territory-subtitle>Compara el despliegue seleccionado entre los tres territorios históricos.</p></div><div class="pts-territory-switch" role="group" aria-label="Unidad de comparación territorial"><button type="button" data-pts-territory-metric="total" aria-pressed="true">Total</button><button type="button" data-pts-territory-metric="person" aria-pressed="false">Por persona</button><button type="button" data-pts-territory-metric="area" aria-pressed="false">Por km²</button></div></div><div class="pts-territory-legend"><span><i class="is-wind"></i>Eólica</span><span><i class="is-solar"></i>Solar</span></div><div class="pts-territory-chart" data-pts-territory-chart></div><p class="pts-impact-metric-caveat" data-pts-territory-caveat>Las instalaciones existentes, aprobadas y en tramitación se asignan por dato territorial o por su localización. Las ZLS se asignan al territorio donde cae su punto oficial de referencia: es una aproximación indicativa y no divide las zonas que atraviesan límites. Población a 1 de enero de 2025: Eustat; superficie: Gobierno Vasco.</p>`;
+      territoryImpactCard.innerHTML=`<div class="pts-territory-head"><div><h5>Distribución territorial de la generación de grandes instalaciones</h5><p data-pts-territory-subtitle>Compara el despliegue seleccionado entre los tres territorios históricos.</p></div><div class="pts-territory-switch" role="group" aria-label="Unidad de comparación territorial"><button type="button" data-pts-territory-metric="total" aria-pressed="true">Total</button><button type="button" data-pts-territory-metric="person" aria-pressed="false">Por persona</button><button type="button" data-pts-territory-metric="area" aria-pressed="false">Por km²</button></div></div><div class="pts-territory-legend"><span><i class="is-wind"></i>Eólica</span><span><i class="is-solar"></i>Solar</span></div><div class="pts-territory-chart" data-pts-territory-chart></div><p class="pts-impact-metric-caveat" data-pts-territory-caveat>Las instalaciones existentes, aprobadas y en tramitación se asignan por dato territorial o por su localización. Las ZLS se asignan al territorio donde cae su punto oficial de referencia: es una aproximación indicativa y no divide las zonas que atraviesan límites. Población a 1 de enero de 2025: Eustat; superficie: Gobierno Vasco.</p>`;
       const collapseMethodText=(card,nodes)=>{
         const details=document.createElement('details');
         details.className='pts-impact-method-details';
@@ -822,6 +832,7 @@
       const directElectricityCoveredGWh=impactMode?Math.min(electricityGridDemand,totalRenewableSupplyGWh):totalActiveGWh;
       const surplusElectricityGWh=impactMode?Math.max(0,totalRenewableSupplyGWh-electricityGridDemand):0;
       const syntheticFuelGWh=impactMode?Math.min(nonElectricGWh,surplusElectricityGWh*syntheticFuelConversionEfficiency):0;
+      if(impactMode)energyShare.classList.toggle('has-synthetic-fuels',syntheticFuelGWh>0);
       const syntheticFuelElectricityInputGWh=syntheticFuelConversionEfficiency?syntheticFuelGWh/syntheticFuelConversionEfficiency:0;
       const unusedSurplusElectricityGWh=impactMode?Math.max(0,surplusElectricityGWh-syntheticFuelElectricityInputGWh):0;
       const remainingNonElectricGWh=Math.max(0,nonElectricGWh-syntheticFuelGWh);
@@ -833,16 +844,27 @@
       const electricCoveragePct=impactMode&&electricityGridDemand>0?100*directElectricityCoveredGWh/electricityGridDemand:directElectricityPct;
       const importedRenewableElectricityGWh=impactMode?Math.max(0,electricityGridDemand-directElectricityCoveredGWh):0;
       const importedRenewableElectricityPct=impactMode&&finalEnergyDemand>0?100*importedRenewableElectricityGWh/finalEnergyDemand:0;
+      const navarraImportedRenewableElectricityGWh=Math.min(importedRenewableElectricityGWh,NAVARRA_RENEWABLE_EXPORT_TO_EUSKADI_2030_GWH);
+      const navarraImportedRenewableElectricityPct=finalEnergyDemand>0?100*navarraImportedRenewableElectricityGWh/finalEnergyDemand:0;
+      const otherImportedRenewableElectricityGWh=Math.max(0,importedRenewableElectricityGWh-navarraImportedRenewableElectricityGWh);
+      const otherImportedRenewableElectricityPct=Math.max(0,importedRenewableElectricityPct-navarraImportedRenewableElectricityPct);
       const potentialFill=energyShare.querySelector('[data-pts-potential-fill]');
       potentialFill.hidden=!totalRenewableSupplyGWh;
       potentialFill.style.height=impactMode?'100%':`${Math.min(100,totalActivePct)}%`;
       potentialFill.style.width=impactMode?`${Math.min(100,directElectricityPct)}%`:'100%';
       potentialFill.innerHTML=totalRenewableSupplyGWh?['wind','solar'].filter(technology=>generationByTechnology[technology]>0).map(technology=>{const gwh=generationByTechnology[technology];const technologyShare=100*gwh/totalRenewableSupplyGWh;return `<span style="--potential-color:${technologyStyles[technology].color};${impactMode?`width:${technologyShare}%;height:100%`:`height:${technologyShare}%`}" title="${technologyStyles[technology].label}: ${formatNumber(gwh,1)} GWh/año · ${formatNumber(100*gwh/finalEnergyDemand,2)} % de la demanda restante"></span>`}).join(''):'';
       const importedRenewableElectricityFill=energyShare.querySelector('[data-pts-imported-electricity]');
+      const navarraImportedRenewableElectricityFill=energyShare.querySelector('[data-pts-imported-electricity-navarra]');
+      if(navarraImportedRenewableElectricityFill){
+        navarraImportedRenewableElectricityFill.style.left=`${Math.min(100,directElectricityPct)}%`;
+        navarraImportedRenewableElectricityFill.style.width=`${Math.max(0,Math.min(100-directElectricityPct,navarraImportedRenewableElectricityPct))}%`;
+        navarraImportedRenewableElectricityFill.title=`Electricidad renovable generada en Navarra que llega a Euskadi: ${formatNumber(navarraImportedRenewableElectricityGWh,0)} GWh/año · ${formatNumber(navarraImportedRenewableElectricityPct,1)} % del consumo final restante. Referencia basada en el balance territorial de 2030: 632 GWh/año de excedente navarro hacia Euskadi, con un 82 % renovable. No incluye energía de otros territorios que solo transite por Navarra.`;
+        navarraImportedRenewableElectricityFill.setAttribute('aria-label',navarraImportedRenewableElectricityFill.title);
+      }
       if(importedRenewableElectricityFill){
-        importedRenewableElectricityFill.style.left=`${Math.min(100,directElectricityPct)}%`;
-        importedRenewableElectricityFill.style.width=`${Math.max(0,Math.min(100-directElectricityPct,importedRenewableElectricityPct))}%`;
-        importedRenewableElectricityFill.title=`Electricidad renovable importada supuesta: ${formatNumber(importedRenewableElectricityGWh,0)} GWh/año · ${formatNumber(importedRenewableElectricityPct,1)} % del consumo final restante`;
+        importedRenewableElectricityFill.style.left=`${Math.min(100,directElectricityPct+navarraImportedRenewableElectricityPct)}%`;
+        importedRenewableElectricityFill.style.width=`${Math.max(0,Math.min(100-directElectricityPct-navarraImportedRenewableElectricityPct,otherImportedRenewableElectricityPct))}%`;
+        importedRenewableElectricityFill.title=`Otra electricidad renovable importada supuesta: ${formatNumber(otherImportedRenewableElectricityGWh,0)} GWh/año · ${formatNumber(otherImportedRenewableElectricityPct,1)} % del consumo final restante`;
         importedRenewableElectricityFill.setAttribute('aria-label',importedRenewableElectricityFill.title);
       }
       const syntheticFuelFill=energyShare.querySelector('[data-pts-synthetic-fuel]');
@@ -867,13 +889,13 @@
       const detailParts=[selectedGWh?`Instalaciones de base: ${formatNumber(selectedGWh,0)} GWh/año.`:'',zlsDetail,aptitudeGWh?`Aptitud añadida fuera de ZLS: ${formatNumber(aptitudeAreaHa,0)} ha territoriales y ${formatNumber(aptitudeGWh,0)} GWh/año${Math.abs(aptitudeHigh-aptitudeLow)>.5?` (intervalo ${formatNumber(aptitudeLow,0)}–${formatNumber(aptitudeHigh,0)})`:''}.`:'',discountedOverlapHa?`Solapamiento con ZLS ya descontado: ${formatNumber(discountedOverlapHa,0)} ha.`:''].filter(Boolean).join(' ');
       energyShare.querySelector('[data-pts-energy-total]').innerHTML=`<strong>${formatNumber(coveredFinalEnergyGWh,1)} GWh/año${impactMode?` · ${formatNumber(electricCoveragePct,2)} % del consumo eléctrico restante · ${formatNumber(totalActivePct,2)} % del consumo final restante`:` · ${formatNumber(totalActivePct,2)} %`}</strong><span class="pts-result-explanation">${totalRenewableSupplyGWh?`Generación eólica y solar seleccionada: ${formatNumber(totalRenewableSupplyGWh,0)} GWh/año. ${detailParts}${syntheticFuelGWh?` El excedente eléctrico aporta ${formatNumber(syntheticFuelGWh,0)} GWh/año de combustibles renovables sintéticos tras una conversión central del ${formatNumber(100*syntheticFuelConversionEfficiency,0)} %.`:''}${unusedSurplusElectricityGWh?` Permanecen ${formatNumber(unusedSurplusElectricityGWh,0)} GWh/año eléctricos excedentarios fuera de la cobertura final mostrada.`:''}`:'Activa capas para calcular su generación.'}</span>`;
       energyShare.querySelector('[data-pts-energy-legend]').innerHTML=[...['wind','solar'].filter(technology=>generationByTechnology[technology]>0).map(technology=>`<span><i style="--legend-color:${technologyStyles[technology].color}"></i>${technologyStyles[technology].label} · ${formatNumber(generationByTechnology[technology],1)} GWh · ${formatNumber(100*generationByTechnology[technology]/finalEnergyDemand,2)} % de la demanda restante</span>`),...(impactMode?[`<span>Autoconsumo descontado · −${formatNumber(selectedSelfConsumptionGWh,1)} GWh</span>`,`<span><i style="--legend-color:#17191a"></i>No electrificado todavía no cubierto · ${formatNumber(remainingNonElectricGWh,0)} GWh · ${formatNumber(remainingNonElectricPct,1)} % de la demanda restante</span>`]:[])].join('');
-      if(impactMode)energyShare.querySelector('[data-pts-energy-legend]').insertAdjacentHTML('afterbegin',`<span><i class="is-imported"></i>Renovable eléctrica importada (supuesto) · ${formatNumber(importedRenewableElectricityGWh,1)} GWh · ${formatNumber(importedRenewableElectricityPct,2)} % de la demanda restante</span>`);
+      if(impactMode)energyShare.querySelector('[data-pts-energy-legend]').insertAdjacentHTML('afterbegin',`<span><i class="is-imported-navarra"></i>Renovable generada en Navarra que llega a Euskadi · referencia 2030: ${formatNumber(navarraImportedRenewableElectricityGWh,1)} GWh</span><span><i class="is-imported"></i>Otra renovable eléctrica importada (supuesto) · ${formatNumber(otherImportedRenewableElectricityGWh,1)} GWh · ${formatNumber(otherImportedRenewableElectricityPct,2)} % de la demanda restante</span>`);
       if(impactMode&&syntheticFuelGWh)energyShare.querySelector('[data-pts-energy-legend]').insertAdjacentHTML('beforeend',`<span><i class="is-synthetic-fuel"></i>Combustibles renovables sintéticos · ${formatNumber(syntheticFuelGWh,1)} GWh finales · ${formatNumber(syntheticFuelPct,2)} % de la demanda restante (entrada eléctrica: ${formatNumber(syntheticFuelElectricityInputGWh,0)} GWh)</span>`);
       const unquantifiedAptitude=[...active].some(id=>id.startsWith('aptitude-')&&!aptitudePotential[id]);
       energyShare.querySelector('[data-pts-energy-caveat]').textContent=impactMode
         ?`Simulación lineal para comparar magnitudes con el criterio «${territorialConstraintLabels[activeTerritorialConstraint]}». El denominador es la demanda energética total que queda después de descontar el autoconsumo. La generación propia cubre primero la demanda eléctrica. Cuando la supera, el excedente se convierte en combustibles renovables sintéticos con un rendimiento central del 50 % y reduce la fracción negra de usos no electrificados. Este supuesto representa una mezcla orientativa de hidrógeno y derivados: la IEA sitúa la electrólisis aproximadamente entre el 64 % actual y el 74 % a largo plazo, mientras las rutas a combustibles sintéticos incorporan pérdidas adicionales. No se modelan perfiles horarios, almacenamiento, disponibilidad de CO₂ ni costes. Los criterios de igualdad se aplican por separado a la nueva generación ZLS eólica y solar; no redistribuyen las instalaciones de base. El dial de autoconsumo reduce la demanda comparada entre 0 y 1.427 GWh/año y no se dibuja como generación dentro de la barra. Los deslizadores no representan proyectos autorizados. La solar actual usa los 66,6 GWh totales vertidos a red; el mapa solo localiza las plantas de 0,7 MW o más.`
         :`El PTS y su PDF todavía son provisionales: sus geometrías pueden ampliarse o modificarse. Las ZLS y aptitudes se usan aquí como áreas de exploración, no como proyectos ni límites definitivos.${activeAptitudeEntries.length?' Alta, media, baja y muy baja muestran un máximo físico-técnico orientativo, calculado con rendimiento continuo y densidad máxima, sin limitarse al umbral de recurso favorable ni al régimen de usos propuesto por el PTS. Si la ZLS de una tecnología está activa, su coincidencia se descuenta de la aptitud; si está desactivada, la aptitud computa toda su superficie. No es producción asegurada, superficie autorizable ni escenario probable.':''}${unquantifiedAptitude?' Existe una capa activa sin estimación energética disponible.':''}${active.has('existing-solar')?' La solar actual usa los 66,6 GWh totales vertidos a red; el mapa solo localiza las plantas de 0,7 MW o más.':''}`;
-      if(impactMode)energyShare.querySelector('[data-pts-energy-caveat]').textContent+=' El tramo verde rayado completa la demanda eléctrica restante bajo el supuesto de abastecimiento con electricidad renovable importada; es una hipótesis de cierre del escenario, no una garantía de origen ni una previsión de flujos.';
+      if(impactMode)energyShare.querySelector('[data-pts-energy-caveat]').textContent+=' El tramo rayado completa la demanda eléctrica restante bajo el supuesto de abastecimiento con electricidad renovable importada. Dentro de él se distinguen hasta 518 GWh/año producidos en Navarra y destinados a Euskadi: el 82 % renovable de los 632 GWh/año de excedente navarro que asigna el balance territorial de 2030. Es una referencia anual de origen aplicada al escenario, no una previsión horaria para 2050. No contabiliza como navarra la electricidad producida en otros territorios que pueda transitar por su red.';
       updateTerritoryChart(active,zlsAllocations||{wind:zlsAllocation('wind',1),solar:zlsAllocation('solar',1)});
       if(impactMode&&birdImpactCard&&landImpactCard){
         const windBaseShare=baseDeploymentShare('wind');
@@ -1075,8 +1097,12 @@
       const detail=story.querySelector('[data-pts-map-detail]');
       const legend=detail?.querySelector('.pts-map-legend');
       if(legend&&!legend.querySelector('[data-pts-artificialized-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-artificialized-legend><i style="background:#66517a;border:0"></i>Suelo artificializado</span>');
-      if(legend&&!legend.querySelector('[data-pts-self-consumption-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-self-consumption-legend hidden><i style="background:#168c73;border:0;border-radius:50%"></i>Autoconsumo · superficie equivalente</span>');
+      if(legend&&!legend.querySelector('[data-pts-self-consumption-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-self-consumption-legend hidden><i style="background:#f3e500;border:1px solid #625c00;border-radius:50%"></i>Autoconsumo · superficie equivalente</span>');
       try{
+        const solarEquivalentFootprints=extendedImpactMode?{
+          aptitude:await loadGeoJson('pts-map/HUELLA_EQUIVALENTE_APTITUD_FOTOVOLTAICA_10_2026.geojson','20261202b'),
+          zls:await loadGeoJson('pts-map/HUELLA_EQUIVALENTE_ZLS_FOTOVOLTAICA_15_2026.geojson','20261202b'),
+        }:null;
         const sets=await Promise.all(layers.filter(layer=>!['contours','wind-resource'].includes(layer.kind)).map(async layer=>{
           if(layer.kind==='generation-area'&&layer.file){
             const windAreas=await loadGeoJson(layer.file,'20261112b');
@@ -1104,8 +1130,13 @@
             return {...layer,data:windAreas};
           }
           if(layer.kind==='generation-area')return {...layer,data:generatedAreaCollection(layer)};
-          const data=await loadGeoJson(layer.file,'20261112b');
-          const mapped=['urban','artificialized','existing-wind'].includes(layer.kind)?data:windCollection(data);
+          const footprintData=extendedImpactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='aptitude'
+            ? solarEquivalentFootprints?.aptitude
+            : extendedImpactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='zls'
+              ? solarEquivalentFootprints?.zls
+              : null;
+          const data=footprintData||await loadGeoJson(layer.file,'20261112b');
+          const mapped=footprintData||['urban','artificialized','existing-wind'].includes(layer.kind)?data:windCollection(data);
           return {...layer,data:layer.kind==='existing-wind'
             ? {...mapped,features:mapped.features.filter(feature=>feature.properties?.representation==='repowering_max_envelope')}
             : layer.kind==='aptitude'
@@ -1209,7 +1240,8 @@
           return `translate(${centerX} ${centerY}) scale(1 .84) translate(${-centerX} ${-centerY})`;
         };
         sets.forEach(layer=>{
-          const group=viewport.append('g').attr('class','pts-map-layer').attr('data-layer',layer.id);
+          const group=viewport.append('g').attr('class','pts-map-layer').attr('data-layer',layer.id)
+            .style('display',layer.kind==='red-kite'?'none':null);
           groups.set(layer.id,group);
           if(['existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)){
             layer.data.features.forEach((feature,index)=>{
@@ -1254,12 +1286,14 @@
                   ? '#17211e'
                   : layer.kind==='artificialized'
                     ? '#66517a'
+                  : layer.kind==='red-kite'
+                    ? '#7a2f75'
                   : layer.tech==='Eólica'?'#2988ba':'#c58b00')
             .attr('fill-opacity',feature=>layer.kind==='generation-area'
               ? 1
               : layer.kind==='existing-wind'
               ? 1
-              : layer.kind==='urban'?.72:layer.kind==='artificialized'?.34:layer.kind==='zls'?1:.58)
+              : layer.kind==='urban'?.72:layer.kind==='artificialized'?.34:layer.kind==='red-kite'?.18:extendedImpactMode&&layer.tech==='Fotovoltaica'&&['zls','aptitude'].includes(layer.kind)?1:layer.kind==='zls'?1:.58)
             .attr('stroke',feature=>layer.kind==='generation-area'
               ? layer.id==='pipeline-wind'
                 ? '#0c5f8d'
@@ -1282,6 +1316,8 @@
                   ? '#8b9692'
                   : layer.kind==='artificialized'
                     ? 'none'
+                  : layer.kind==='red-kite'
+                    ? '#7a2f75'
                   : layer.kind==='zls'
                     ? 'none'
                     : layer.kind==='aptitude'
@@ -1291,7 +1327,7 @@
               ? ['approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)?1.4:0
               : layer.kind==='existing-wind'
               ? 1.4
-              : layer.kind==='roads'?.68:layer.kind==='urban'?.18:layer.kind==='artificialized'?0:['zls','aptitude'].includes(layer.kind)?0:.2)
+              : layer.kind==='roads'?.68:layer.kind==='urban'?.18:layer.kind==='artificialized'?0:layer.kind==='red-kite'?.8:['zls','aptitude'].includes(layer.kind)?0:.2)
             .attr('stroke-opacity',1)
             .attr('stroke-linecap',layer.kind==='roads'?'round':null)
             .attr('clip-path',(feature,index)=>['existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)?`url(#${svgId(`${layer.id}-clip-${index}`)})`:null)
@@ -1314,6 +1350,10 @@
                 detail.innerHTML=`<h5>Suelo artificializado · ${properties.municipio||'Municipio'}</h5><p><strong>Categoría:</strong> ${properties.categoria||'No indicada'}.</p><p><strong>Superficie representada:</strong> ${area.toLocaleString('es-ES',{maximumFractionDigits:1})} ha.</p><p>La capa reconstruye la definición estadística de Eustat con UDALPLAN: residencial, actividades económicas y sistemas generales sin zonas verdes. <strong>No equivale a suelo libre ni a potencial fotovoltaico.</strong></p>${zlsSolar?`<p class="map-data-note">En el conjunto de Euskadi solo ${formatNumber(zlsSolar.solape_ha,1)} ha coinciden con ZLS solares (${formatNumber(zlsSolar.porcentaje_capa_pts,2)} % de su superficie). La mayor parte del potencial sobre cubiertas y aparcamientos queda fuera de la lógica territorial de las grandes plantas sobre suelo.</p>`:''}<span class="map-source-badge"><a href="https://www.eustat.eus/elementos/tbl0014152_c.html" target="_blank" rel="noopener">Eustat · suelo artificializado 2024</a> · <a href="https://www.geo.euskadi.eus/udalplan-cartografia-del-planeamiento-municipal-en-el-pais-vasco/webgeo00-catalog/es/" target="_blank" rel="noopener">UDALPLAN 2024</a></span>`;
                 return;
               }
+              if(layer.kind==='red-kite'){
+                detail.innerHTML=`<h5>Milano real · cuadrícula ${properties.grid||''}</h5><p><strong>Dato:</strong> presencia invernal observada durante los recorridos del censo de 2014.</p><p>La cuadrícula de 10 × 10 km permite contrastar la distribución conocida con las áreas eólicas sin publicar la ubicación exacta de los dormideros.</p><p class="map-data-note"><strong>Cautela:</strong> no es un área crítica legal, no indica que toda la cuadrícula tenga el mismo uso por la especie y no garantiza presencia actual.</p><span class="map-source-badge"><a href="https://www.euskadi.eus/contenidos/documentacion/censo_milano_real/es_def/adjuntos/MemoriaCensoMilanoreal2014.pdf" target="_blank" rel="noopener">Gobierno Vasco y SEO/BirdLife · censo invernante 2014</a></span>`;
+                return;
+              }
               if(layer.kind==='existing-wind'){
                 detail.innerHTML=existingWindDetailMarkup(properties,feature);
                 return;
@@ -1328,7 +1368,10 @@
                   ? `Zona de exclusión ${layer.tech.toLowerCase()}`
                   : `Aptitud ${String(properties.APTITUD||'no indicada').toLowerCase()} · ${layer.tech.toLowerCase()}`;
               const area=Number(properties.HECTARIAS);
-              detail.innerHTML=`<h5>${title}</h5><p><strong>Tipo:</strong> ${layer.kind==='zls'?'Zona de Localización Seleccionada':layer.kind==='exclusion'?'Exclusión normativa':'Graduación de aptitud territorial'}.</p>${Number.isFinite(area)?`<p><strong>Superficie:</strong> ${area.toLocaleString('es-ES',{maximumFractionDigits:1})} ha.</p>`:''}<p>${layer.kind==='zls'?'Potencial territorial: no equivale a proyecto ni autorización.':layer.kind==='exclusion'?'El criterio de exclusión prevalece para instalaciones medianas y grandes de esta tecnología.':'Combina recurso favorable y sensibilidad ambiental; debe leerse junto con las exclusiones.'}</p>`;
+              const provisionalSolarOccupation=extendedImpactMode&&layer.tech==='Fotovoltaica'&&['zls','aptitude'].includes(layer.kind)
+                ? `<p class="map-data-note"><strong>Representación provisional:</strong> los puntos coloreados ocupan aproximadamente el ${layer.kind==='zls'?'15':'10'} % de la envolvente. No localizan parcelas ni sustituyen el cálculo por cuencas visuales previsto por el PTS.</p>`
+                : '';
+              detail.innerHTML=`<h5>${title}</h5><p><strong>Tipo:</strong> ${layer.kind==='zls'?'Zona de Localización Seleccionada':layer.kind==='exclusion'?'Exclusión normativa':'Graduación de aptitud territorial'}.</p>${Number.isFinite(area)?`<p><strong>Superficie:</strong> ${area.toLocaleString('es-ES',{maximumFractionDigits:1})} ha.</p>`:''}<p>${layer.kind==='zls'?'Potencial territorial: no equivale a proyecto ni autorización.':layer.kind==='exclusion'?'El criterio de exclusión prevalece para instalaciones medianas y grandes de esta tecnología.':'Combina recurso favorable y sensibilidad ambiental; debe leerse junto con las exclusiones.'}</p>${provisionalSolarOccupation}`;
             });
           if(layer.kind==='urban'){
             group.selectAll('text.pts-urban-label').data(populationLabels).join('text')
@@ -1368,9 +1411,9 @@
           .attr('cx',dot=>dot.x)
           .attr('cy',dot=>dot.y)
           .attr('r',0)
-          .attr('fill','#168c73')
-          .attr('fill-opacity',.82)
-          .attr('stroke','#075f4d')
+          .attr('fill','#f3e500')
+          .attr('fill-opacity',.96)
+          .attr('stroke','#625c00')
           .attr('stroke-width',.24)
           .attr('vector-effect','non-scaling-stroke');
         selfConsumptionDotSelection.append('title').text(dot=>`${dot.municipality}: superficie equivalente proporcional al despliegue de autoconsumo`);
@@ -1418,7 +1461,8 @@
           story.querySelectorAll('[data-pts-layer]').forEach(button=>{
             const active=button.getAttribute('aria-pressed')==='true';
             const group=groups.get(button.dataset.ptsLayer);
-            group?.style('display',active?null:'none').style('opacity',['urban','artificialized','roads','contours','existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(button.dataset.ptsLayer)?1:opacity);
+            const solidEquivalentSolarFootprint=extendedImpactMode&&(button.dataset.ptsLayer==='zls-solar'||button.dataset.ptsLayer.startsWith('aptitude-solar-'));
+            group?.style('display',active?null:'none').style('opacity',solidEquivalentSolarFootprint||['urban','artificialized','roads','contours','red-kite','existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(button.dataset.ptsLayer)?1:opacity);
             if(impactMode&&group&&['zls-wind','zls-solar'].includes(button.dataset.ptsLayer)){
               const technology=button.dataset.ptsLayer==='zls-wind'?'wind':'solar';
               const allocation=zlsAllocations[technology];
@@ -1568,6 +1612,7 @@
         story.querySelectorAll('[data-pts-layer]').forEach(button=>button.addEventListener('click',async()=>{
           const active=button.getAttribute('aria-pressed')!=='true';
           button.setAttribute('aria-pressed',String(active));
+          if(button.dataset.ptsLayer==='red-kite')button.textContent=active?'Ocultar zonas':'Ver zonas';
           if(button.dataset.ptsLayer==='contours'&&active&&!groups.has('contours')){
             button.disabled=true;
             const originalText=button.textContent;
