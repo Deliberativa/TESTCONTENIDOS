@@ -1,5 +1,5 @@
 window.energyMapGenerationPipeline={
-  updated:"23 de noviembre de 2026",
+  updated:"11 de diciembre de 2026",
   methodology:"Inventario de expedientes de generación renovable situados en Euskadi que conservan una tramitación pública activa y para los que no se ha localizado una autorización administrativa previa firme. Incluye información pública de la autorización y la evaluación ambiental, informes ambientales y solicitudes iniciales sometidas a competencia. Excluye anuncios empresariales sin expediente oficial, proyectos autorizados, plantas operativas y expedientes denegados, archivados o desistidos. Al activar la capa, su producción anual estimada se incorpora de forma exploratoria a la electricidad propia solar o eólica y reduce importación; no modifica las proyecciones tendencial o normativa.",
   projects:[
     {
@@ -90,13 +90,15 @@ window.energyMapGenerationPipeline={
     },
     {
       id:"basalgo",name:"Parque eólico Basalgo",technology:"wind",mw:24.95,annualGWhEstimate:49.746369,annualGWhMethod:"Factor genérico documentado del inventario eólico vasco: 1,993842 GWh/MW·año",annualGWhUncertainty:"Estimación de último recurso; el diseño revisado no publica todavía una producción anual y la cifra no sustituye el estudio de recurso eólico del promotor",
-      stage:"public-information-eia-revised",stageLabel:"Proyecto modificado · nuevo plazo de alegaciones",stageDate:"Información pública inicial: 17 de octubre de 2025 · modificación comunicada: 4 de septiembre de 2026",
-      municipalities:["Eibar","Soraluze-Placencia de las Armas","Bergara","Elgeta","Elgoibar"],coordinate:[-2.44652,43.173214],area:"5 aerogeneradores · diseño revisado de 24,95 MW",
-      locationNote:"Punto representativo calculado como centroide de las seis posiciones de la cartografía oficial inicial. La reordenación de septiembre de 2026 reduce el parque a cinco máquinas, pero sus nuevas coordenadas no constan todavía en las fuentes públicas consultadas.",
-      note:"Expediente 20-GE-Y-2024-00007. El proyecto inicial preveía seis aerogeneradores y 28 MW. Tras atenderse una alegación sobre distancias respecto a Udalaitz y refugios de alimoche, la propuesta se reorganiza a cinco máquinas y 24,95 MW: tres en Eibar, una en Soraluze y una en Bergara. No se ha localizado autorización administrativa previa, declaración de impacto ambiental ni autorización de construcción; por ello se representa únicamente en la capa de tramitación y no como proyecto del PTS ni como obra aprobada.",
+      stage:"environmental-impact-statement",stageLabel:"Declaración de impacto ambiental favorable condicionada · autorización administrativa pendiente",stageDate:"DIA: 29 de octubre de 2026 · publicación: 10 de diciembre de 2026",
+      municipalities:["Eibar","Soraluze-Placencia de las Armas","Bergara","Elgeta","Arrasate/Mondragón","Elgoibar"],coordinate:[-2.444255,43.173269],area:"5 aerogeneradores de 4,99 MW · 24,95 MW",
+      locationNote:"Punto representativo calculado a partir de las cinco posiciones modificadas publicadas en la declaración de impacto ambiental. Los aerogeneradores se sitúan en Eibar, Bergara y Soraluze; los restantes municipios corresponden a accesos e infraestructuras asociadas.",
+      note:"Expediente 20-GE-Y-2024-00007. El proyecto inicial preveía seis aerogeneradores y 28 MW. La configuración evaluada elimina una máquina y desplaza otras dos para respetar el radio de 10 km del área crítica del alimoche de Udalaitz: queda en cinco aerogeneradores de 4,99 MW y 24,95 MW. La declaración de impacto ambiental es favorable a los solos efectos ambientales y establece condiciones y seguimiento, pero no equivale a autorización administrativa previa ni de construcción. Por ello permanece únicamente en la capa de tramitación y no se contabiliza como obra aprobada.",
       sources:[
         {label:"Gobierno Vasco · información pública y documentación de Basalgo",url:"https://www.euskadi.eus/anuncio-informacion-publica-parque-eolico-basalgo/web01-a2energi/es/"},
         {label:"BOPV · anuncio de información pública",url:"https://www.euskadi.eus/bopv2/datos/2025/10/2504389a.pdf"},
+        {label:"BOPV · declaración de impacto ambiental de Basalgo",url:"https://www.euskadi.eus/bopv2/datos/2026/12/2605262a.shtml"},
+        {label:"Noticias de Gipuzkoa · declaración ambiental del proyecto",url:"https://www.noticiasdegipuzkoa.eus/economia/2026/12/10/parque-eolico-basalgo-logra-importante-11843886.amp.html"},
         {label:"Noticias de Gipuzkoa · proyecto modificado y alegaciones",url:"https://www.noticiasdegipuzkoa.eus/gipuzkoa/bertan/2026/09/04/parque-eolico-basalgo-eibar-alegaciones-aerogeneradores-11502913.html"},
         {label:"Onda Vasca · distribución revisada de aerogeneradores",url:"https://www.ondavasca.com/la-empresa-promotora-del-parque-eolico-de-basalgo-plantea-ahora-ubicar-tres-aerogenadores-en-eibar/"}
       ]
@@ -200,19 +202,6 @@ window.energyMapGenerationPipeline={
     {name:"Cantoblanco",reason:"Autorización denegada.",url:"https://www.euskadi.eus/bopv2/datos/2024/10/2404986a.shtml"},
     {name:"Mendia 4",reason:"Desistimiento del promotor.",url:"https://www.euskadi.eus/bopv2/datos/2025/09/2503895a.pdf"},
     {name:"Eki Bat, Eki Bi y FV Arratzua",reason:"Desistimiento y archivo del planeamiento.",url:"https://www.euskadi.eus/bopv2/datos/2026/06/s26_0105.shtml"},
-    {name:"Solaria Zierbena Solar 3",reason:"Expediente archivado.",url:"https://www.euskadi.eus/bopv2/datos/2026/05/2601906a.shtml"},
-    {
-      id:"fv-asparrena",name:"FV Asparrena",technology:"solar",mw:4,annualGWhEstimate:4.85696,
-      statusLabel:"Expediente archivado tras desistimiento",stageLabel:"Autorizada en 2025 · archivada en 2026",stageDate:"3 de noviembre de 2026",
-      municipalities:["Asparrena"],coordinate:[-2.312073,42.880715],area:"5,22 ha",
-      locationNote:"Centro oficial de la planta en Albéniz, ETRS89/UTM 30N transformado a WGS84.",
-      reason:"La promotora solicitó el archivo por inviabilidad territorial sobrevenida tras un informe que señalaba incompatibilidades con el planeamiento urbanístico municipal y la ordenación territorial.",
-      note:"Proyecto no activo. Se conserva únicamente como caso histórico y cartográfico; no suma potencia, producción, superficie ni impactos en ningún cálculo del modelo.",
-      sources:[
-        {label:"Gobierno Vasco · archivo del expediente FV Asparrena",url:"https://www.euskadi.eus/bopv2/datos/2026/11/2604914a.shtml"},
-        {label:"Gobierno Vasco · autorización previa y de construcción",url:"https://www.euskadi.eus/bopv2/datos/2026/01/2600197a.pdf"}
-      ],
-      url:"https://www.euskadi.eus/bopv2/datos/2026/11/2604914a.shtml"
-    }
+    {name:"Solaria Zierbena Solar 3",reason:"Expediente archivado.",url:"https://www.euskadi.eus/bopv2/datos/2026/05/2601906a.shtml"}
   ]
 };
