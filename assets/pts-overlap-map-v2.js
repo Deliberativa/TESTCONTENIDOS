@@ -6,7 +6,7 @@
     if(window.energyMapPtsOfflineData)return Promise.resolve(window.energyMapPtsOfflineData);
     if(!offlineBundlePromise)offlineBundlePromise=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=new URL('data/pts-map-offline-bundle.js?v=20261202a',scriptBase).href;
+      script.src=new URL('data/pts-map-offline-bundle.js?v=20261207zlsbasins1',scriptBase).href;
       script.onload=()=>window.energyMapPtsOfflineData?resolve(window.energyMapPtsOfflineData):reject(Error('Respaldo cartográfico local vacío'));
       script.onerror=()=>reject(Error('No se ha podido cargar el respaldo cartográfico local'));
       document.head.append(script);
@@ -56,6 +56,7 @@
     {id:'urban',file:'udalplan-urban-2024.geojson',kind:'urban',tech:'Suelo urbano'},
     {id:'roads',file:'bta-main-roads-2025.geojson',kind:'roads',tech:'Carreteras principales'},
     {id:'red-kite',file:'red-kite-winter-presence-2014.geojson',kind:'red-kite',tech:'Milano real'},
+    {id:'visual-basins',file:'pts-map/CUENCAS_VISUALES_EUSKADI_2026_WEB.geojson',kind:'visual-basins',tech:'Cuencas visuales'},
   ];
 
   const windGeometry=geometry=>geometry?.type==='Polygon'
@@ -287,6 +288,7 @@
       const legendBody=legendDetails.querySelector('.pts-impact-legend-popover');
       if(impactHelp)legendBody.append(impactHelp.cloneNode(true));
       const legend=detailPanel?.querySelector('.pts-map-legend');
+      if(legend&&!legend.querySelector('[data-pts-visual-basins-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-visual-basins-legend><i style="height:0;background:transparent;border:0;border-top:2px solid #68407d"></i>Cuencas visuales</span>');
       if(extendedImpactMode&&legend){
         legend.insertAdjacentHTML('beforeend',`<span><i style="background:${windAptitudeColors.ALTA}"></i>Aptitud eólica alta</span><span><i style="background:${windAptitudeColors.MEDIA}"></i>Aptitud eólica media</span><span><i style="background:radial-gradient(circle,${solarAptitudeColors.ALTA} 0 23%,transparent 25%) 0 0/5px 5px;border:0"></i>Aptitud solar · ocupación provisional del 10 %</span><span><i style="background:radial-gradient(circle,#c58b00 0 29%,transparent 31%) 0 0/5px 5px;border:0"></i>ZLS solar · ocupación provisional del 15 %</span>`);
       }
@@ -414,7 +416,8 @@
     const approvedProjects=window.energyMapGenerationProjects?.projects||[];
     const pipelineProjects=window.energyMapGenerationPipeline?.projects||[];
     const ptsTotals=window.energyMapPtsPotentialSites?.totals||{};
-    const aptitudePotential=window.energyMapPtsAptitudePotential?.layers||{};
+    const ptsPotential=window.energyMapPtsAptitudePotential||{};
+    const aptitudePotential=ptsPotential.layers||{};
     const sumAnnual=(projects,technology)=>projects.filter(project=>project.technology===technology).reduce((sum,project)=>sum+(Number(project.annualGWhEstimate)||0),0);
     const energyLayers={
       'existing-wind':{label:'Eólica existente',gwh:CURRENT_WIND_GWH,technology:'wind'},
@@ -424,7 +427,8 @@
       'approved-solar':{label:'Solar aprobada / construcción',gwh:sumAnnual(approvedProjects,'solar'),technology:'solar'},
       'pipeline-solar':{label:'Solar en tramitación',gwh:sumAnnual(pipelineProjects,'solar'),technology:'solar'},
     };
-    const zlsGeneration={wind:Number(ptsTotals.wind?.annualGWhEstimate)||2915,solar:Number(ptsTotals.solar?.annualGWhEstimate)||3285};
+    const solarZlsBasinShare=Math.max(0,Math.min(1,Number(ptsPotential.reference?.solar?.visualBasinRetainedShare)||1));
+    const zlsGeneration={wind:Number(ptsTotals.wind?.annualGWhEstimate)||2915,solar:(Number(ptsTotals.solar?.annualGWhEstimate)||3285)*solarZlsBasinShare};
     const baseGeneration={
       wind:Object.values(energyLayers).filter(layer=>layer.technology==='wind').reduce((sum,layer)=>sum+layer.gwh,0),
       solar:Object.values(energyLayers).filter(layer=>layer.technology==='solar').reduce((sum,layer)=>sum+layer.gwh,0),
@@ -687,8 +691,10 @@
     const zlsFeatureModelData=(feature,technology)=>{
       const code=String(feature?.properties?.CODIGO||'').toUpperCase();
       const site=zlsSiteByCode.get(code);
-      const fallbackArea=Math.max(0,Number(feature?.properties?.HECTARIAS)||0);
-      const totalArea=Math.max(1,Number(ptsTotals[technology]?.areaHa)||1);
+      const fallbackArea=Math.max(0,Number(feature?.properties?.retainedAreaHa)||Number(feature?.properties?.HECTARIAS)||0);
+      const totalArea=Math.max(1,technology==='solar'
+        ? Number(ptsPotential.reference?.solar?.visualBasinRetainedAreaHa)||Number(ptsTotals.solar?.areaHa)||1
+        : Number(ptsTotals[technology]?.areaHa)||1);
       return {
         code,
         territoryId:territoryIdFromCoordinate(site?.coordinate||d3.geoCentroid(feature)),
@@ -1099,23 +1105,17 @@
       if(legend&&!legend.querySelector('[data-pts-artificialized-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-artificialized-legend><i style="background:#66517a;border:0"></i>Suelo artificializado</span>');
       if(legend&&!legend.querySelector('[data-pts-self-consumption-legend]'))legend.insertAdjacentHTML('beforeend','<span data-pts-self-consumption-legend hidden><i style="background:#f3e500;border:1px solid #625c00;border-radius:50%"></i>Autoconsumo · superficie equivalente</span>');
       try{
-        const solarEquivalentFootprints=extendedImpactMode?{
-          aptitude:await loadGeoJson('pts-map/HUELLA_EQUIVALENTE_APTITUD_FOTOVOLTAICA_10_2026.geojson','20261202b'),
-          zls:await loadGeoJson('pts-map/HUELLA_EQUIVALENTE_ZLS_FOTOVOLTAICA_15_2026.geojson','20261202b'),
+        const solarEquivalentFootprints=impactMode?{
+          aptitude:extendedImpactMode?await loadGeoJson('pts-map/HUELLA_EQUIVALENTE_APTITUD_FOTOVOLTAICA_10_2026.geojson','20261207zlsbasins1'):null,
+          zls:await loadGeoJson('pts-map/HUELLA_EQUIVALENTE_ZLS_FOTOVOLTAICA_15_2026.geojson','20261207zlsbasins1'),
         }:null;
         const sets=await Promise.all(layers.filter(layer=>!['contours','wind-resource'].includes(layer.kind)).map(async layer=>{
           if(layer.kind==='generation-area'&&layer.file){
-            const windAreas=await loadGeoJson(layer.file,'20261112b');
+            const windAreas=await loadGeoJson(layer.file,'20261214basalgo5');
             if(['pipeline-wind','approved-wind'].includes(layer.id)){
               const sourceProjects=layer.id==='pipeline-wind'?window.energyMapGenerationPipeline?.projects:window.energyMapGenerationProjects?.projects;
               const projects=new Map((sourceProjects||[]).map(project=>[project.id,project]));
-              windAreas.features=windAreas.features.map(sourceFeature=>{
-                // D3 interpreta un anillo exterior con orientación inversa como el
-                // complemento del polígono. Normalizamos solo esos casos para evitar
-                // que una envolvente pequeña (p. ej. Basalgo) trame todo el mapa.
-                const feature=d3.geoArea(sourceFeature)>2*Math.PI
-                  ? {...sourceFeature,geometry:windGeometry(sourceFeature.geometry)}
-                  : sourceFeature;
+              windAreas.features=windAreas.features.map(feature=>{
                 const project=projects.get(feature.properties?.id)||{};
                 const area=Number(feature.properties?.comparable_area_ha);
                 const officialPolygon=feature.properties?.representation==='official_administrative_polygon';
@@ -1138,10 +1138,10 @@
           if(layer.kind==='generation-area')return {...layer,data:generatedAreaCollection(layer)};
           const footprintData=extendedImpactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='aptitude'
             ? solarEquivalentFootprints?.aptitude
-            : extendedImpactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='zls'
+            : impactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='zls'
               ? solarEquivalentFootprints?.zls
               : null;
-          const data=footprintData||await loadGeoJson(layer.file,'20261112b');
+          const data=footprintData||await loadGeoJson(layer.file,layer.kind==='visual-basins'?'20261207a':'20261214basalgo5');
           const mapped=footprintData||['urban','artificialized','existing-wind'].includes(layer.kind)?data:windCollection(data);
           return {...layer,data:layer.kind==='existing-wind'
             ? {...mapped,features:mapped.features.filter(feature=>feature.properties?.representation==='repowering_max_envelope')}
@@ -1247,7 +1247,7 @@
         };
         sets.forEach(layer=>{
           const group=viewport.append('g').attr('class','pts-map-layer').attr('data-layer',layer.id)
-            .style('display',layer.kind==='red-kite'?'none':null);
+            .style('display',['red-kite','visual-basins'].includes(layer.kind)?'none':null);
           groups.set(layer.id,group);
           if(['existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)){
             layer.data.features.forEach((feature,index)=>{
@@ -1260,6 +1260,42 @@
                 .attr('transform',featureTransform(layer,feature))
                 .attr('fill-rule','evenodd');
             });
+          }
+          if(layer.kind==='visual-basins'){
+            const ratio=2;
+            const canvas=document.createElement('canvas');
+            canvas.width=W*ratio;
+            canvas.height=H*ratio;
+            const context=canvas.getContext('2d');
+            context.scale(ratio,ratio);
+            context.strokeStyle='#68407d';
+            context.globalAlpha=.9;
+            context.lineWidth=.7;
+            context.beginPath();
+            layer.data.features.forEach(feature=>{
+              const geometry=feature.geometry||{};
+              const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
+              polygons.forEach(polygon=>polygon.forEach(ring=>{
+                let started=false;
+                ring.forEach(coordinate=>{
+                  const point=projection(coordinate);
+                  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1]))return;
+                  if(!started){context.moveTo(point[0],point[1]);started=true;}
+                  else context.lineTo(point[0],point[1]);
+                });
+                if(started)context.closePath();
+              }));
+            });
+            context.stroke();
+            const visualBasinsRaster=canvas.toDataURL('image/png');
+            const visualBasinsPreload=new Image();
+            visualBasinsPreload.src=visualBasinsRaster;
+            if(typeof visualBasinsPreload.decode==='function')visualBasinsPreload.decode().catch(()=>{});
+            group.append('image')
+              .attr('href',visualBasinsRaster)
+              .attr('x',0).attr('y',0).attr('width',W).attr('height',H)
+              .style('pointer-events','none');
+            return;
           }
           group.selectAll('path').data(layer.data.features).join('path')
             .attr('class',layer.kind==='urban'?'pts-map-feature pts-urban-feature':layer.kind==='artificialized'?'pts-map-feature pts-artificialized-feature':'pts-map-feature')
@@ -1284,6 +1320,8 @@
               ? `url(#${svgId('wind-existing-crosshatch')})`
               : layer.kind==='roads'
               ? 'none'
+              : layer.kind==='visual-basins'
+              ? 'none'
               : layer.kind==='exclusion'
               ? `url(#${svgId('exclusion-hatch')})`
               : layer.kind==='aptitude'
@@ -1299,7 +1337,7 @@
               ? 1
               : layer.kind==='existing-wind'
               ? 1
-              : layer.kind==='urban'?.72:layer.kind==='artificialized'?.34:layer.kind==='red-kite'?.18:extendedImpactMode&&layer.tech==='Fotovoltaica'&&['zls','aptitude'].includes(layer.kind)?1:layer.kind==='zls'?1:.58)
+              : layer.kind==='urban'?.72:layer.kind==='artificialized'?.34:layer.kind==='red-kite'?.18:layer.kind==='visual-basins'?0:extendedImpactMode&&layer.tech==='Fotovoltaica'&&['zls','aptitude'].includes(layer.kind)?1:layer.kind==='zls'?1:.58)
             .attr('stroke',feature=>layer.kind==='generation-area'
               ? layer.id==='pipeline-wind'
                 ? '#0c5f8d'
@@ -1322,6 +1360,8 @@
                   ? '#8b9692'
                   : layer.kind==='artificialized'
                     ? 'none'
+                  : layer.kind==='visual-basins'
+                    ? '#68407d'
                   : layer.kind==='red-kite'
                     ? '#7a2f75'
                   : layer.kind==='zls'
@@ -1333,9 +1373,11 @@
               ? ['approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)?1.4:0
               : layer.kind==='existing-wind'
               ? 1.4
-              : layer.kind==='roads'?.68:layer.kind==='urban'?.18:layer.kind==='artificialized'?0:layer.kind==='red-kite'?.8:['zls','aptitude'].includes(layer.kind)?0:.2)
+              : layer.kind==='roads'?.68:layer.kind==='urban'?.18:layer.kind==='artificialized'?0:layer.kind==='visual-basins'?.75:layer.kind==='red-kite'?.8:['zls','aptitude'].includes(layer.kind)?0:.2)
             .attr('stroke-opacity',1)
             .attr('stroke-linecap',layer.kind==='roads'?'round':null)
+            .attr('stroke-dasharray',null)
+            .style('pointer-events',layer.kind==='visual-basins'?'none':null)
             .attr('clip-path',(feature,index)=>['existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)?`url(#${svgId(`${layer.id}-clip-${index}`)})`:null)
             .attr('vector-effect',['existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(layer.id)?'non-scaling-stroke':null)
             .on('mouseenter click',(event,feature)=>{
@@ -1360,6 +1402,10 @@
                 detail.innerHTML=`<h5>Milano real · cuadrícula ${properties.grid||''}</h5><p><strong>Dato:</strong> presencia invernal observada durante los recorridos del censo de 2014.</p><p>La cuadrícula de 10 × 10 km permite contrastar la distribución conocida con las áreas eólicas sin publicar la ubicación exacta de los dormideros.</p><p class="map-data-note"><strong>Cautela:</strong> no es un área crítica legal, no indica que toda la cuadrícula tenga el mismo uso por la especie y no garantiza presencia actual.</p><span class="map-source-badge"><a href="https://www.euskadi.eus/contenidos/documentacion/censo_milano_real/es_def/adjuntos/MemoriaCensoMilanoreal2014.pdf" target="_blank" rel="noopener">Gobierno Vasco y SEO/BirdLife · censo invernante 2014</a></span>`;
                 return;
               }
+              if(layer.kind==='visual-basins'){
+                detail.innerHTML=`<h5>Cuencas visuales</h5><p><strong>619 cuencas oficiales</strong> representadas mediante sus límites.</p><p class="map-data-note"><strong>Capa de contexto:</strong> ayuda a interpretar la regla de saturación paisajística del PTS, pero no selecciona parcelas ni modifica por sí sola los cálculos del modelo.</p><span class="map-source-badge"><a href="https://www.euskadi.eus/plan-territorial-parcial-de-alava-central-aprobacion-definitiva-2026/web01-a2lurral/es/" target="_blank" rel="noopener">Cartografía oficial del PTP de Álava Central · 2026</a></span>`;
+                return;
+              }
               if(layer.kind==='existing-wind'){
                 detail.innerHTML=existingWindDetailMarkup(properties,feature);
                 return;
@@ -1368,14 +1414,22 @@
                 detail.innerHTML=projectDetailMarkup(properties,layer);
                 return;
               }
+              if(layer.kind==='zls'&&layer.tech==='Fotovoltaica'&&properties.basinCode){
+                const basinArea=Number(properties.basinAreaHa)||0;
+                const zlsArea=Number(properties.zlsAreaInBasinHa)||0;
+                const retainedArea=Number(properties.retainedAreaHa)||0;
+                const zlsShare=basinArea>0?100*zlsArea/basinArea:0;
+                detail.innerHTML=`<h5>ZLS fotovoltaica · cuenca ${properties.basinCode} · ${properties.basinName||''}</h5><p><strong>Superficie total de la cuenca:</strong> ${formatNumber(basinArea,1)} ha.</p><p><strong>ZLS solares dentro de la cuenca:</strong> ${formatNumber(zlsArea,1)} ha (${formatNumber(zlsShare,1)} % de la cuenca).</p><p><strong>Huella máxima representada:</strong> ${formatNumber(retainedArea,1)} ha. ${properties.capBinding?'El límite general del 15 % recorta la ZLS visible en esta cuenca.':'La ZLS no alcanza el 15 % de la cuenca y se representa completa.'}</p><p class="map-data-note">El cupo se calcula sobre la superficie total de la cuenca y se comparte entre todas las ZLS que caen en ella; no es el 15 % de cada polígono ZLS. Es una representación general conservadora y no sustituye las determinaciones específicas de los PTP.</p>`;
+                return;
+              }
               const title=layer.kind==='zls'
                 ? `ZLS ${layer.tech.toLowerCase()} · ${properties.CODIGO||'sin código'}`
                 : layer.kind==='exclusion'
                   ? `Zona de exclusión ${layer.tech.toLowerCase()}`
                   : `Aptitud ${String(properties.APTITUD||'no indicada').toLowerCase()} · ${layer.tech.toLowerCase()}`;
               const area=Number(properties.HECTARIAS);
-              const provisionalSolarOccupation=extendedImpactMode&&layer.tech==='Fotovoltaica'&&['zls','aptitude'].includes(layer.kind)
-                ? `<p class="map-data-note"><strong>Representación provisional:</strong> los puntos coloreados ocupan aproximadamente el ${layer.kind==='zls'?'15':'10'} % de la envolvente. No localizan parcelas ni sustituyen el cálculo por cuencas visuales previsto por el PTS.</p>`
+              const provisionalSolarOccupation=extendedImpactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='aptitude'
+                ? `<p class="map-data-note"><strong>Representación provisional:</strong> los puntos coloreados ocupan aproximadamente el 10 % de la envolvente. No localizan parcelas.</p>`
                 : '';
               detail.innerHTML=`<h5>${title}</h5><p><strong>Tipo:</strong> ${layer.kind==='zls'?'Zona de Localización Seleccionada':layer.kind==='exclusion'?'Exclusión normativa':'Graduación de aptitud territorial'}.</p>${Number.isFinite(area)?`<p><strong>Superficie:</strong> ${area.toLocaleString('es-ES',{maximumFractionDigits:1})} ha.</p>`:''}<p>${layer.kind==='zls'?'Potencial territorial: no equivale a proyecto ni autorización.':layer.kind==='exclusion'?'El criterio de exclusión prevalece para instalaciones medianas y grandes de esta tecnología.':'Combina recurso favorable y sensibilidad ambiental; debe leerse junto con las exclusiones.'}</p>${provisionalSolarOccupation}`;
             });
@@ -1467,8 +1521,12 @@
           story.querySelectorAll('[data-pts-layer]').forEach(button=>{
             const active=button.getAttribute('aria-pressed')==='true';
             const group=groups.get(button.dataset.ptsLayer);
-            const solidEquivalentSolarFootprint=extendedImpactMode&&(button.dataset.ptsLayer==='zls-solar'||button.dataset.ptsLayer.startsWith('aptitude-solar-'));
-            group?.style('display',active?null:'none').style('opacity',solidEquivalentSolarFootprint||['urban','artificialized','roads','contours','red-kite','existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(button.dataset.ptsLayer)?1:opacity);
+            if(button.dataset.ptsLayer==='visual-basins'){
+              group?.style('display',null).style('visibility',active?'visible':'hidden');
+              return;
+            }
+            const solidEquivalentSolarFootprint=(impactMode&&button.dataset.ptsLayer==='zls-solar')||(extendedImpactMode&&button.dataset.ptsLayer.startsWith('aptitude-solar-'));
+            group?.style('display',active?null:'none').style('opacity',solidEquivalentSolarFootprint||['urban','artificialized','roads','contours','red-kite','visual-basins','existing-wind','approved-wind','pipeline-wind','existing-solar','approved-solar','pipeline-solar','rejected-solar'].includes(button.dataset.ptsLayer)?1:opacity);
             if(impactMode&&group&&['zls-wind','zls-solar'].includes(button.dataset.ptsLayer)){
               const technology=button.dataset.ptsLayer==='zls-wind'?'wind':'solar';
               const allocation=zlsAllocations[technology];
@@ -1618,6 +1676,10 @@
         story.querySelectorAll('[data-pts-layer]').forEach(button=>button.addEventListener('click',async()=>{
           const active=button.getAttribute('aria-pressed')!=='true';
           button.setAttribute('aria-pressed',String(active));
+          if(button.dataset.ptsLayer==='visual-basins'){
+            groups.get('visual-basins')?.style('display',null).style('visibility',active?'visible':'hidden');
+            return;
+          }
           if(button.dataset.ptsLayer==='red-kite')button.textContent=active?'Ocultar zonas':'Ver zonas';
           if(button.dataset.ptsLayer==='contours'&&active&&!groups.has('contours')){
             button.disabled=true;
