@@ -1109,7 +1109,13 @@
             if(['pipeline-wind','approved-wind'].includes(layer.id)){
               const sourceProjects=layer.id==='pipeline-wind'?window.energyMapGenerationPipeline?.projects:window.energyMapGenerationProjects?.projects;
               const projects=new Map((sourceProjects||[]).map(project=>[project.id,project]));
-              windAreas.features=windAreas.features.map(feature=>{
+              windAreas.features=windAreas.features.map(sourceFeature=>{
+                // D3 interpreta un anillo exterior con orientación inversa como el
+                // complemento del polígono. Normalizamos solo esos casos para evitar
+                // que una envolvente pequeña (p. ej. Basalgo) trame todo el mapa.
+                const feature=d3.geoArea(sourceFeature)>2*Math.PI
+                  ? {...sourceFeature,geometry:windGeometry(sourceFeature.geometry)}
+                  : sourceFeature;
                 const project=projects.get(feature.properties?.id)||{};
                 const area=Number(feature.properties?.comparable_area_ha);
                 const officialPolygon=feature.properties?.representation==='official_administrative_polygon';

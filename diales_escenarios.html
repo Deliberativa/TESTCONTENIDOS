@@ -17,7 +17,7 @@
 <main>
   <section class="version-index" aria-labelledby="version-index-title"><h2 id="version-index-title">Versiones del modelo</h2><div class="version-buttons"><a class="version-button" data-model-version="zls" href="diales_escenarios.html?version=zls">Versión 1 · limitada a ZLS</a><a class="version-button" data-model-version="sin-limite-zls" href="diales_escenarios.html?version=sin-limite-zls">Versión 2 · sin límite en ZLS</a></div></section>
   <section class="dial-intro" aria-labelledby="dial-intro-title"><h2 id="dial-intro-title">Versión 1 · limitada a ZLS</h2><p data-version-description>Parte de las instalaciones existentes, aprobadas y en tramitación y permite añadir una proporción creciente del potencial ZLS. El mapa y todos los indicadores se actualizan de forma conjunta.</p></section>
-  <div class="model-shell"><iframe class="model-frame" id="model-frame" title="Modelo interactivo de valoración de impactos" src="comparacion_escenarios_euskadi.html?vista=diales-escenarios#modelo-valoracion-impactos" allowfullscreen></iframe></div>
+  <div class="model-shell"><iframe class="model-frame" id="model-frame" title="Modelo interactivo de valoración de impactos" src="modelo_diales_embebido.html?vista=diales-escenarios#modelo-valoracion-impactos" allowfullscreen></iframe></div>
 </main>
 <footer><a href="comparacion_escenarios_euskadi.html">Volver a Energía, clima y futuros de Euskadi</a><span>Asamblea Ciudadana de Transición Energética y Cambio Climático de Euskadi</span></footer>
 <script>
@@ -34,7 +34,7 @@ const versionDescription=document.querySelector('[data-version-description]');
 if(activeVersion==='sin-limite-zls'){
   versionTitle.textContent='Versión 2 · sin límite en ZLS';
   versionDescription.textContent='Permite recorrer todo el intervalo: desde cero generación eólica y solar propia, pasando por la situación actual y el despliegue completo de las ZLS, hasta incorporar sucesivamente la aptitud alta y la aptitud media exteriores a ellas. El mapa, las áreas, la generación estimada y los indicadores se actualizan de forma conjunta.';
-  modelFrame.src='comparacion_escenarios_euskadi.html?vista=diales-escenarios&modelo=sin-limite-zls#modelo-valoracion-impactos';
+  modelFrame.src='modelo_diales_embebido.html?vista=diales-escenarios&modelo=sin-limite-zls#modelo-valoracion-impactos';
 }
 const resizeModelFrame=()=>{
   try{
