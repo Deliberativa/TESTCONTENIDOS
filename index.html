@@ -9345,7 +9345,7 @@ const initialisePtsMap=()=>{
   if(ptsImpactStandaloneMode)window.bindPtsOverlapMap(ptsImpactModelStory);
 };
 const ptsMapScript=document.createElement('script');
-ptsMapScript.src='assets/pts-overlap-map-v2.js?v=20261214basalgo5';
+ptsMapScript.src='assets/pts-overlap-map-v2.js?v=20261214basins2';
 ptsMapScript.onload=initialisePtsMap;
 ptsMapScript.onerror=()=>ptsMapLoadFailure('No se ha cargado el módulo del mapa. Recarga la página para volver a intentarlo.');
 document.head.append(ptsMapScript);

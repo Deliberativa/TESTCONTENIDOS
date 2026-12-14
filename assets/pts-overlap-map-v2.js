@@ -1141,7 +1141,13 @@
             : impactMode&&layer.tech==='Fotovoltaica'&&layer.kind==='zls'
               ? solarEquivalentFootprints?.zls
               : null;
-          const data=footprintData||await loadGeoJson(layer.file,layer.kind==='visual-basins'?'20261207a':'20261214basalgo5');
+          const data=footprintData||await loadGeoJson(layer.file,layer.kind==='visual-basins'?'20261214basins2':'20261214basalgo5').catch(error=>{
+            if(layer.kind==='visual-basins'){
+              console.warn('La capa opcional de cuencas visuales no se ha podido cargar.',error);
+              return {type:'FeatureCollection',features:[]};
+            }
+            throw error;
+          });
           const mapped=footprintData||['urban','artificialized','existing-wind'].includes(layer.kind)?data:windCollection(data);
           return {...layer,data:layer.kind==='existing-wind'
             ? {...mapped,features:mapped.features.filter(feature=>feature.properties?.representation==='repowering_max_envelope')}
