@@ -1784,13 +1784,16 @@ window.energyMapGenerationPipeline={
     },
     {
       id:"basalgo",name:"Parque eólico Basalgo",technology:"wind",mw:24.95,annualGWhEstimate:49.746369,annualGWhMethod:"Factor genérico documentado del inventario eólico vasco: 1,993842 GWh/MW·año",annualGWhUncertainty:"Estimación de último recurso; el diseño revisado no publica todavía una producción anual y la cifra no sustituye el estudio de recurso eólico del promotor",
-      stage:"public-information-eia-revised",stageLabel:"Proyecto modificado · nuevo plazo de alegaciones",stageDate:"Información pública inicial: 17 de octubre de 2025 · modificación comunicada: 4 de septiembre de 2026",
-      municipalities:["Eibar","Soraluze-Placencia de las Armas","Bergara","Elgeta","Elgoibar"],coordinate:[-2.44652,43.173214],area:"5 aerogeneradores · diseño revisado de 24,95 MW",
-      locationNote:"Punto representativo calculado como centroide de las seis posiciones de la cartografía oficial inicial. La reordenación de septiembre de 2026 reduce el parque a cinco máquinas, pero sus nuevas coordenadas no constan todavía en las fuentes públicas consultadas.",
-      note:"Expediente 20-GE-Y-2024-00007. El proyecto inicial preveía seis aerogeneradores y 28 MW. Tras atenderse una alegación sobre distancias respecto a Udalaitz y refugios de alimoche, la propuesta se reorganiza a cinco máquinas y 24,95 MW: tres en Eibar, una en Soraluze y una en Bergara. No se ha localizado autorización administrativa previa, declaración de impacto ambiental ni autorización de construcción; por ello se representa únicamente en la capa de tramitación y no como proyecto del PTS ni como obra aprobada.",
+      stage:"environmental-impact-statement",stageLabel:"Declaración de impacto ambiental favorable condicionada · autorización administrativa pendiente",stageDate:"DIA: 29 de octubre de 2026 · publicación: 10 de diciembre de 2026",
+      municipalities:["Eibar","Soraluze-Placencia de las Armas","Bergara","Elgeta","Arrasate/Mondragón","Elgoibar"],coordinate:[-2.444255,43.173269],area:"5 aerogeneradores de 4,99 MW · 24,95 MW",
+      locationNote:"Punto representativo calculado a partir de las cinco posiciones modificadas publicadas en la declaración de impacto ambiental. Los aerogeneradores se sitúan en Eibar, Bergara y Soraluze; los restantes municipios corresponden a accesos e infraestructuras asociadas.",
+      note:"Expediente 20-GE-Y-2024-00007. El proyecto inicial preveía seis aerogeneradores y 28 MW. La configuración evaluada elimina una máquina y desplaza otras dos para respetar el radio de 10 km del área crítica del alimoche de Udalaitz: queda en cinco aerogeneradores de 4,99 MW y 24,95 MW. La declaración de impacto ambiental es favorable a los solos efectos ambientales y establece condiciones y seguimiento, pero no equivale a autorización administrativa previa ni de construcción. Industria descartó el 13 de diciembre de 2026 que Basalgo pueda acogerse a la vía extraordinaria de Proyecto de Interés Público Superior, porque no reúne las condiciones del modelo del EVE para las zonas de actuación prioritaria. Esto no paraliza su tramitación ordinaria, pero impide encauzarlo por ese procedimiento excepcional. Por ello permanece únicamente en la capa de tramitación y no se contabiliza como obra aprobada.",
       sources:[
         {label:"Gobierno Vasco · información pública y documentación de Basalgo",url:"https://www.euskadi.eus/anuncio-informacion-publica-parque-eolico-basalgo/web01-a2energi/es/"},
         {label:"BOPV · anuncio de información pública",url:"https://www.euskadi.eus/bopv2/datos/2025/10/2504389a.pdf"},
+        {label:"BOPV · declaración de impacto ambiental de Basalgo",url:"https://www.euskadi.eus/bopv2/datos/2026/12/2605262a.shtml"},
+        {label:"Diario Vasco · Basalgo no será Proyecto de Interés Público Superior",url:"https://www.diariovasco.com/economia/gobierno-vasco-descarta-forma-tajante-parque-eolico-20261213132941-nt.html"},
+        {label:"Noticias de Gipuzkoa · declaración ambiental del proyecto",url:"https://www.noticiasdegipuzkoa.eus/economia/2026/12/10/parque-eolico-basalgo-logra-importante-11843886.amp.html"},
         {label:"Noticias de Gipuzkoa · proyecto modificado y alegaciones",url:"https://www.noticiasdegipuzkoa.eus/gipuzkoa/bertan/2026/09/04/parque-eolico-basalgo-eibar-alegaciones-aerogeneradores-11502913.html"},
         {label:"Onda Vasca · distribución revisada de aerogeneradores",url:"https://www.ondavasca.com/la-empresa-promotora-del-parque-eolico-de-basalgo-plantea-ahora-ubicar-tres-aerogenadores-en-eibar/"}
       ]
@@ -1911,7 +1914,7 @@ window.energyMapGenerationPipeline={
   ]
 };
 </script>
-<script src="assets/data/euskadi-generation-pipeline-2026.js?v=20261214"></script>
+<script src="assets/data/euskadi-generation-pipeline-2026.js?v=20261214basalgopips"></script>
 <script data-embedded-source="assets/pts-overlap-map-v2.js">
 (()=>{
   let mapInstanceSequence=0;
